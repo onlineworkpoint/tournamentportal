@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cricket Tournament Management Portal</title>
+    <style>
+        :root {
+            --primary: #0b3d91; --dark: #0f172a; --accent: #f59e0b;
+            --success: #16a34a; --danger: #dc2626; --bg: #f1f5f9;
+            --card: #ffffff; --text: #1e293b; --wa: #25D366;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+        header { background: linear-gradient(135deg, #0b3d91, #1e40af); color: white; text-align: center; padding: 16px 12px; }
+        header h1 { margin: 0; font-size: 18px; text-transform: uppercase; }
+        header p { margin: 4px 0 0; font-size: 12px; color: #fde68a; font-weight: 600; }
+        nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: var(--dark); padding: 8px; position: sticky; top: 0; z-index: 100; }
+        nav button { background: #1e293b; color: white; border: 1px solid #334155; padding: 9px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        nav button.active { background: var(--accent); color: #000; border-color: var(--accent); }
+        .container { max-width: 950px; margin: 14px auto; padding: 0 10px; }
+        .section { display: none; background: var(--card); padding: 18px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .section.active { display: block; }
+        h2 { margin: 0 0 12px; font-size: 18px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 12px; }
+        .form-group label { font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+        .form-group label span { color: var(--danger); }
+        .form-group input, .form-group select, .form-group textarea { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; width: 100%; }
+        .checkbox-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .checkbox-group label { display: flex; align-items: center; gap: 6px; background: #f8fafc; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+        .checkbox-group input { width: auto; }
+        .btn-submit { background: var(--primary); color: white; border: none; padding: 12px; font-size: 15px; font-weight: 700; border-radius: 8px; cursor: pointer; width: 100%; }
+        .btn-submit:disabled { background: #64748b; }
+        .btn-sm { padding: 6px 10px; border: none; border-radius: 5px; color: white; font-size: 12px; font-weight: 600; cursor: pointer; margin: 2px; }
+        .btn-accept { background: var(--success); }
+        .btn-reject { background: var(--danger); }
+        .btn-edit { background: #f59e0b; color: #000; }
+        .btn-dark { background: var(--dark); }
+        .btn-wa { background: var(--wa); color: #064e3b; border: none; padding: 9px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-wa:hover { background: #1ebe5d; color: #fff; }
+        .btn-excel { background: #15803d; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
+        .success-box { display: none; background: #dcfce7; border: 2px solid #22c55e; border-radius: 10px; padding: 14px; margin-top: 14px; text-align: center; }
+        .t-card { border: 1px solid #cbd5e1; border-left: 5px solid var(--primary); border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+        .t-card h3 { margin: 0 0 6px; color: var(--primary); font-size: 16px; }
+        .t-card p { margin: 3px 0; font-size: 13px; }
+        .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        .sub-tabs button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .sub-tabs button.active { background: var(--primary); color: white; }
+        .sub-panel { display: none; }
+        .sub-panel.active { display: block; }
+        .thumb { width: 55px; height: 55px; object-fit: cover; border-radius: 6px; border: 1px solid #94a3b8; cursor: pointer; }
+        .badge { padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+        .badge-pending { background: #fef08a; color: #854d0e; }
+        .badge-accepted { background: #bbf7d0; color: #166534; }
+        .badge-rejected { background: #fecaca; color: #991b1b; }
+        .active-banner { background: #dbeafe; border: 1px solid #93c5fd; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 12px; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; padding: 16px; border-radius: 10px; width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .modal-close { position: absolute; top: 10px; right: 10px; background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .slip-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+        .team-card { border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #fff; }
+        .team-card-header { background: var(--primary); color: white; padding: 10px; display: flex; align-items: center; gap: 10px; }
+        .team-card-header img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid #fde68a; cursor: pointer; }
+        .match-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fff; }
+        .match-vs { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; color: var(--dark); margin: 6px 0; }
+        .match-meta { font-size: 12px; color: #475569; }
+        .table-wrap { overflow-x: auto; }
+        table.points-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        table.points-table th, table.points-table td { border: 1px solid #cbd5e1; padding: 10px 8px; text-align: center; }
+        table.points-table th { background: var(--primary); color: white; font-size: 13px; }
+        table.points-table td.team-col { text-align: left; font-weight: 700; }
+        table.points-table tr:nth-child(even) { background: #f8fafc; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 id="mainHeaderTitle">Cricket Tournament Portal</h1>
+    <p id="mainHeaderSub">Select Tournament ya Nayi Committee Register Karein</p>
+</header>
+
+<nav>
+    <button class="active" onclick="showSection('home-sec', this)">Home / Tournaments</button>
+    <button onclick="showSection('committee-reg-sec', this)">Committee Reg.</button>
+    <button onclick="showSection('superadmin-sec', this)">Super Admin</button>
+</nav>
+
+<div class="container">
+    <!-- 1. HOME -->
+    <div id="home-sec" class="section active">
+        <h2>Approved Tournaments</h2>
+        <div id="approvedTournamentList">Loading tournaments...</div>
+    </div>
+
+    <!-- 2. COMMITTEE REGISTRATION -->
+    <div id="committee-reg-sec" class="section">
+        <h2>Committee & Tournament Registration</h2>
+        <form id="committeeForm">
+            <div class="form-grid">
+                <div class="form-group"><label>Committee Name <span>*</span></label><input type="text" id="cName" required></div>
+                <div class="form-group"><label>Registration No. <span>*</span></label><input type="text" id="cRegNo" required></div>
+                <div class="form-group"><label>Tournament Name <span>*</span></label><input type="text" id="cTournName" required></div>
+                <div class="form-group"><label>Year <span>*</span></label><input type="number" id="cYear" required value="2027"></div>
+                <div class="form-group"><label>Auction Date <span>*</span></label><input type="date" id="cAuctionDate" required></div>
+                <div class="form-group"><label>Tournament Start Date <span>*</span></label><input type="date" id="cTournDate" required></div>
+                <div class="form-group"><label>Committee Email ID <span>*</span></label><input type="email" id="cEmail" required></div>
+                <div class="form-group"><label>Contact Mobile No. <span>*</span></label><input type="tel" id="cMobile" pattern="[0-9]{10}" maxlength="10" required></div>
+            </div>
+            <div class="form-group"><label>Venue / Address <span>*</span></label><textarea id="cAddress" rows="2" required></textarea></div>
+            <button type="submit" class="btn-submit">Submit Committee Registration</button>
+        </form>
+    </div>
+
+    <!-- 3. SUPER ADMIN -->
+    <div id="superadmin-sec" class="section">
+        <div id="superLoginBox" style="max-width:340px; margin:15px auto; text-align:center;">
+            <h2>Super Admin Login</h2>
+            <form id="superLoginForm">
+                <div class="form-group" style="text-align:left;"><label>Super Admin ID</label><input type="text" id="saId" required></div>
+                <div class="form-group" style="text-align:left;"><label>Password</label><input type="password" id="saPass" required></div>
+                <button type="submit" class="btn-submit">Login</button>
+            </form>
+        </div>
+        <div id="superDashboard" style="display:none;">
+            <button class="btn-sm btn-reject" style="float:right;" onclick="logoutSuperAdmin()">Logout</button>
+            <h2>Super Admin — Committee Approvals</h2>
+            <div id="superCommitteeList"></div>
+        </div>
+    </div>
+
+    <!-- 4. SELECTED TOURNAMENT PORTAL -->
+    <div id="tournament-portal-sec" class="section">
+        <div class="active-banner">
+            <div>
+                <strong id="activeTournTitle" style="color:#0b3d91; font-size:15px;"></strong><br>
+                <small id="activeTournDates" style="color:#334155;"></small>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn-wa" onclick="shareTournamentOnWhatsApp()">📲 Share on WhatsApp</button>
+                <button class="btn-sm btn-dark" onclick="closeTournamentPortal()">← Change Tournament</button>
+            </div>
+        </div>
+
+        <div class="sub-tabs">
+            <button class="active" onclick="showPortalTab('p-form-tab', this)">Player Form</button>
+            <button onclick="showPortalTab('t-form-tab', this)">Team Form</button>
+            <button onclick="showPortalTab('schedule-tab', this)">Match Schedule</button>
+            <button onclick="showPortalTab('points-tab', this)">Points Table</button>
+            <button onclick="showPortalTab('c-admin-tab', this)">Committee Admin</button>
+        </div>
+
+        <div id="p-form-tab" class="sub-panel active">
+            <h2>Player Registration Form</h2>
+            <form id="playerForm">
+                <div class="form-grid">
+                    <div class="form-group"><label>Player Name <span>*</span></label><input type="text" id="pName" required></div>
+                    <div class="form-group"><label>Father's Name <span>*</span></label><input type="text" id="pFather" required></div>
+                    <div class="form-group"><label>Player Photo <span>*</span></label><input type="file" id="pPhoto" accept="image/*" required></div>
+                    <div class="form-group"><label>DOB (Aadhaar ke anusar) <span>*</span></label><input type="date" id="pDob" required></div>
+                    <div class="form-group"><label>Mobile No. <span>*</span></label><input type="tel" id="pMobile" pattern="[0-9]{10}" maxlength="10" required></div>
+                    <div class="form-group"><label>Style <span>*</span></label>
+                        <select id="pHand" required><option value="">-- Select --</option><option value="Righty">Righty</option><option value="Lefty">Lefty</option></select>
+                    </div>
+                </div>
+                <div class="form-group"><label>Role <span>*</span></label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" name="pRole" value="Batsman"> Batsman</label>
+                        <label><input type="checkbox" name="pRole" value="Bowler"> Bowler</label>
+                        <label><input type="checkbox" name="pRole" value="Wicketkeeper"> Wicketkeeper</label>
+                    </div>
+                </div>
+                <div class="form-group"><label>Address <span>*</span></label><textarea id="pAddress" rows="2" required></textarea></div>
+                <button type="submit" class="btn-submit">Submit Player Registration</button>
+            </form>
+            <div id="playerSuccessBox" class="success-box">
+                <h3>Registration Safal!</h3>
+                <p id="playerSuccessMsg"></p>
+                <a id="playerWaBtn" class="btn-wa" target="_blank" rel="noopener">📲 Share Details on WhatsApp</a>
+            </div>
+        </div>
+
+        <div id="t-form-tab" class="sub-panel">
+            <h2>Team Registration Form</h2>
+            <form id="teamForm">
+                <div class="form-grid">
+                    <div class="form-group"><label>Team Name <span>*</span></label><input type="text" id="tName" required></div>
+                    <div class="form-group"><label>Owner Name <span>*</span></label><input type="text" id="tOwner" required></div>
+                    <div class="form-group"><label>Owner Photo <span>*</span></label><input type="file" id="tPhoto" accept="image/*" required></div>
+                    <div class="form-group"><label>Owner Mobile <span>*</span></label><input type="tel" id="tMobile" pattern="[0-9]{10}" maxlength="10" required></div>
+                    <div class="form-group"><label>Alternate Mobile <span>*</span></label><input type="tel" id="tAltMobile" pattern="[0-9]{10}" maxlength="10" required></div>
+                </div>
+                <div class="form-group"><label>Owner Address <span>*</span></label><textarea id="tAddress" rows="2" required></textarea></div>
+                <button type="submit" class="btn-submit">Submit Team Registration</button>
+            </form>
+        </div>
+
+        <div id="schedule-tab" class="sub-panel">
+            <h2>Match Schedule & Results</h2>
+            <div id="publicScheduleList"></div>
+        </div>
+
+        <div id="points-tab" class="sub-panel">
+            <h2>Live Points Table</h2>
+            <div class="table-wrap">
+                <table class="points-table">
+                    <thead>
+                        <tr><th>Rank</th><th style="text-align:left;">Team</th><th>M</th><th>W</th><th>L</th><th>Tie</th><th>Pts</th></tr>
+                    </thead>
+                    <tbody id="pointsTableBody"></tbody>
+                </table>
+            </div>
+            <p style="font-size:12px; color:#64748b; margin-top:8px;">* Win = 2 Points, Tie = 1 Point, Loss = 0 Points.</p>
+        </div>
+
+        <div id="c-admin-tab" class="sub-panel">
+            <div id="commLoginBox" style="max-width:340px; margin:15px auto; text-align:center;">
+                <h3>Committee Admin Login</h3>
+                <form id="commLoginForm">
+                    <div class="form-group" style="text-align:left;"><label>Admin ID</label><input type="text" id="caId" required></div>
+                    <div class="form-group" style="text-align:left;"><label>Password</label><input type="password" id="caPass" required></div>
+                    <button type="submit" class="btn-submit">Login</button>
+                </form>
+            </div>
+            <div id="commDashboard" style="display:none;">
+                <button class="btn-sm btn-reject" style="float:right;" onclick="logoutCommAdmin()">Logout</button>
+                <h3>Tournament Admin Panel</h3>
+                <div class="sub-tabs">
+                    <button class="active" onclick="showAdminSubTab('ca-all-players', this)">All Players</button>
+                    <button onclick="showAdminSubTab('ca-acc-players', this)">Accepted Players</button>
+                    <button onclick="showAdminSubTab('ca-all-teams', this)">All Teams</button>
+                    <button onclick="showAdminSubTab('ca-reg-teams', this)">Registered Teams</button>
+                    <button onclick="showAdminSubTab('ca-matches', this)">Manage Matches</button>
+                </div>
+                <div id="ca-all-players" class="sub-panel active"></div>
+                <div id="ca-acc-players" class="sub-panel">
+                    <button class="btn-excel" onclick="downloadAcceptedPlayersCSV()">⬇ Download Accepted Players (Excel/CSV)</button>
+                    <div id="ca-acc-players-list"></div>
+                </div>
+                <div id="ca-all-teams" class="sub-panel"></div>
+                <div id="ca-reg-teams" class="sub-panel">
+                    <button class="btn-excel" onclick="downloadAcceptedTeamsCSV()">⬇ Download Accepted Teams (Excel/CSV)</button>
+                    <div id="teamGridContainer" class="team-grid"></div>
+                </div>
+                <div id="ca-matches" class="sub-panel">
+                    <h4>Naya Match Add Karein</h4>
+                    <form id="addMatchForm" style="background:#f8fafc; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:16px;">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Date *</label><input type="date" id="mDate" required></div>
+                            <div class="form-group"><label>Time *</label><input type="time" id="mTime" required></div>
+                            <div class="form-group"><label>Team A *</label><select id="mTeamA" required></select></div>
+                            <div class="form-group"><label>Team B *</label><select id="mTeamB" required></select></div>
+                            <div class="form-group"><label>Venue / Ground *</label><input type="text" id="mVenue" required placeholder="e.g. Peshwa Bajirao Ground"></div>
+                        </div>
+                        <button type="submit" class="btn-submit">+ Add Match to Schedule</button>
+                    </form>
+                    <h4>Scheduled Matches & Result Update</h4>
+                    <div id="adminMatchesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODALS -->
+<div id="photoModal" class="modal">
+    <div class="modal-content" style="text-align:center;">
+        <button class="modal-close" onclick="closeModal('photoModal')">Close</button>
+        <h3 id="photoModalTitle">Photo</h3>
+        <img id="photoModalImg" src="" style="max-width:100%; max-height:70vh; border-radius:8px;">
+    </div>
+</div>
+<div id="slipModal" class="modal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('slipModal')">Close</button>
+        <div id="slipContent" style="border:2px solid #0b3d91; padding:12px; border-radius:8px; margin-top:25px;"></div>
+        <button class="btn-submit" style="margin-top:10px;" onclick="window.print()">Print Slip</button>
+    </div>
+</div>
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('editModal')">Close</button>
+        <h3 style="margin-top:0;">Edit Player</h3>
+        <form id="editPlayerForm">
+            <input type="hidden" id="editId">
+            <div class="form-group"><label>Name</label><input type="text" id="editName" required></div>
+            <div class="form-group"><label>Father's Name</label><input type="text" id="editFather" required></div>
+            <div class="form-group"><label>DOB</label><input type="date" id="editDob" required></div>
+            <div class="form-group"><label>Mobile</label><input type="tel" id="editMobile" maxlength="10" required></div>
+            <div class="form-group"><label>Style</label>
+                <select id="editHand"><option value="Righty">Righty</option><option value="Lefty">Lefty</option></select>
+            </div>
+            <div class="form-group"><label>Address</label><textarea id="editAddress" rows="2" required></textarea></div>
+            <div class="form-group"><label>Status</label>
+                <select id="editStatus"><option value="Pending">Pending</option><option value="Accepted">Accepted</option><option value="Rejected">Rejected</option></select>
+            </div>
+            <button type="submit" class="btn-submit">Save Changes</button>
+        </form>
+    </div>
+</div>
+<div id="resultModal" class="modal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('resultModal')">Close</button>
+        <h3 style="margin-top:0;">Update Match Result</h3>
+        <form id="resultForm">
+            <input type="hidden" id="resMatchId">
+            <p id="resMatchTitle" style="font-weight:700; color:#0b3d91;"></p>
+            <div class="form-group"><label>Match Status</label>
+                <select id="resStatus"><option value="Upcoming">Upcoming</option><option value="Completed">Completed</option></select>
+            </div>
+            <div class="form-group"><label>Winner</label><select id="resWinner"></select></div>
+            <div class="form-group"><label>Result Note (Optional)</label><input type="text" id="resNote" placeholder="e.g. Won by 15 runs"></div>
+            <button type="submit" class="btn-submit">Save Result</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwvnaJk3QfXt_BbgpnHBx_j4OFrVkBBuFuTRetHFDFYruzsVZCn_70pb_AL3lQgrJN3/exec";
+    const SUPER_ADMIN_ID = "superadmin";
+    const SUPER_ADMIN_PASS = "ranjeet@2027";
+
+    let committees = [], players = [], teams = [], matches = [];
+    let isSuperLoggedIn = false, isCommLoggedIn = false, activeCommitteeId = null;
+
+    async function loadAllData() {
+        try {
+            const res = await fetch(SCRIPT_URL);
+            const data = await res.json();
+            committees = data.committees || [];
+            players = data.players || [];
+            teams = data.teams || [];
+            matches = data.matches || [];
+            renderHomeTournaments();
+            if (activeCommitteeId) { renderPublicSchedule(); renderPointsTable(); }
+            if (isSuperLoggedIn) renderSuperAdmin();
+            if (isCommLoggedIn) renderCommAdmin();
+        } catch (err) {
+            document.getElementById('approvedTournamentList').innerHTML = '<p style="color:red;">Data load nahi ho paya. Apps Script check karein.</p>';
+        }
+    }
+
+    async function postData(payload) {
+        const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+        return await res.json();
+    }
+
+    function showSection(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        if (id === 'home-sec' || id === 'superadmin-sec') loadAllData();
+    }
+
+    function showPortalTab(id, btn) {
+        document.querySelectorAll('#tournament-portal-sec > .sub-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('#tournament-portal-sec > .sub-tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (id === 'schedule-tab') renderPublicSchedule();
+        if (id === 'points-tab') renderPointsTable();
+        if (id === 'c-admin-tab' && isCommLoggedIn) loadAllData();
+    }
+
+    function showAdminSubTab(id, btn) {
+        document.querySelectorAll('#commDashboard .sub-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('#commDashboard .sub-tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCommAdmin();
+    }
+
+    function readImage(file) {
+        return new Promise(res => { const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(file); });
+    }
+
+    function shareTournamentOnWhatsApp() {
+        const c = committees.find(x => x.id === activeCommitteeId);
+        if (!c) return;
+        const msg =
+            `🏏 *${c.tournName} (${c.year})* 🏏\n` +
+            `Organised by: *${c.name}* (Reg: ${c.regNo})\n\n` +
+            `📅 Auction: ${c.auctionDate} | Start: ${c.tournDate}\n` +
+            `📍 Venue: ${c.address}\n\n` +
+            `Registration, Match Schedule & Points Table:\n👉 ${window.location.href}\n📞 ${c.mobile}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function escapeCSV(val) { return `"${String(val ?? "").replace(/"/g, '""')}"`; }
+    function triggerCSVDownload(filename, rows) {
+        const csvContent = "\uFEFF" + rows.map(r => r.map(escapeCSV).join(",")).join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function downloadAcceptedPlayersCSV() {
+        const cPlayers = players.filter(p => p.committeeId === activeCommitteeId && p.status === 'Accepted');
+        const cTeams = teams.filter(t => t.committeeId === activeCommitteeId);
+        if (!cPlayers.length) { alert("Koi Accepted Player nahi hai."); return; }
+        const rows = [["Player ID","Name","Father","DOB","Role","Style","Mobile","Address","Team","Status"]];
+        cPlayers.forEach(p => {
+            const t = cTeams.find(x => x.id === p.teamId);
+            rows.push([p.id, p.name, p.father, p.dob, p.roles, p.hand, p.mobile, p.address, t ? t.teamName : "Not Assigned", p.status]);
+        });
+        triggerCSVDownload("Accepted_Players.csv", rows);
+    }
+
+    function downloadAcceptedTeamsCSV() {
+        const cTeams = teams.filter(t => t.committeeId === activeCommitteeId && t.status === 'Accepted');
+        const cPlayers = players.filter(p => p.committeeId === activeCommitteeId && p.status === 'Accepted');
+        if (!cTeams.length) { alert("Koi Accepted Team nahi hai."); return; }
+        const rows = [["Team ID","Team Name","Owner Name","Mobile","Alt Mobile","Address","Players Count","Status"]];
+        cTeams.forEach(t => rows.push([t.id, t.teamName, t.ownerName, t.mobile, t.altMobile, t.address, cPlayers.filter(p => p.teamId === t.id).length, t.status]));
+        triggerCSVDownload("Accepted_Teams.csv", rows);
+    }
+
+    document.getElementById('committeeForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = this.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.innerText = "Submitting...";
+        const res = await postData({
+            action: "addCommittee", name: document.getElementById('cName').value.trim(),
+            regNo: document.getElementById('cRegNo').value.trim(), tournName: document.getElementById('cTournName').value.trim(),
+            year: document.getElementById('cYear').value, auctionDate: document.getElementById('cAuctionDate').value,
+            tournDate: document.getElementById('cTournDate').value, email: document.getElementById('cEmail').value.trim(),
+            mobile: document.getElementById('cMobile').value.trim(), address: document.getElementById('cAddress').value.trim()
+        });
+        btn.disabled = false; btn.innerText = "Submit Committee Registration";
+        if (res.status === "ok") { alert("Registration Safal! ID: " + res.id); this.reset(); loadAllData(); }
+    });
+
+    document.getElementById('superLoginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        if (document.getElementById('saId').value === SUPER_ADMIN_ID && document.getElementById('saPass').value === SUPER_ADMIN_PASS) {
+            isSuperLoggedIn = true;
+            document.getElementById('superLoginBox').style.display = 'none';
+            document.getElementById('superDashboard').style.display = 'block';
+            await loadAllData();
+        } else { alert("Galat Super Admin ID ya Password!"); }
+    });
+    function logoutSuperAdmin() {
+        isSuperLoggedIn = false;
+        document.getElementById('superLoginBox').style.display = 'block';
+        document.getElementById('superDashboard').style.display = 'none';
+    }
+    async function approveCommittee(id) {
+        const res = await postData({ action: "approveCommittee", id });
+        if (res.status === "ok") { alert(`Approved!\nID: ${res.adminId}\nPass: ${res.adminPass}`); loadAllData(); }
+    }
+    async function rejectCommittee(id) { await postData({ action: "rejectCommittee", id }); loadAllData(); }
+
+    function renderSuperAdmin() {
+        document.getElementById('superCommitteeList').innerHTML = committees.map(c => {
+            const bClass = c.status === 'Approved' ? 'badge-accepted' : (c.status === 'Rejected' ? 'badge-rejected' : 'badge-pending');
+            return `<div class="t-card">
+                <h3>${c.tournName} (${c.year}) <span class="badge ${bClass}">${c.status}</span></h3>
+                <p><b>Committee:</b> ${c.name} | <b>Reg:</b> ${c.regNo} | <b>Email:</b> ${c.email}</p>
+                ${c.status === 'Approved' ? `<p style="color:#16a34a;"><b>ID:</b> ${c.adminId} | <b>Pass:</b> ${c.adminPass}</p>` : ''}
+                <button class="btn-sm btn-accept" onclick="approveCommittee('${c.id}')">Approve & Send Mail</button>
+                <button class="btn-sm btn-reject" onclick="rejectCommittee('${c.id}')">Reject</button>
+            </div>`;
+        }).join('') || '<p>Abhi koi committee nahi hai.</p>';
+    }
+
+    function renderHomeTournaments() {
+        const approved = committees.filter(c => c.status === 'Approved');
+        document.getElementById('approvedTournamentList').innerHTML = approved.map(c => `
+            <div class="t-card">
+                <h3>${c.tournName} (${c.year})</h3>
+                <p><b>Committee:</b> ${c.name} (Reg: ${c.regNo})</p>
+                <p><b>Auction:</b> ${c.auctionDate} | <b>Start:</b> ${c.tournDate}</p>
+                <button class="btn-sm btn-dark" style="margin-top:8px;" onclick="openTournamentPortal('${c.id}')">Open Portal →</button>
+            </div>
+        `).join('') || '<p style="color:#64748b;">Abhi koi approved tournament live nahi hai.</p>';
+    }
+
+    function openTournamentPortal(cid) {
+        const c = committees.find(x => x.id === cid);
+        if (!c) return;
+        activeCommitteeId = cid; isCommLoggedIn = false;
+        document.getElementById('playerSuccessBox').style.display = 'none';
+        document.getElementById('commLoginBox').style.display = 'block';
+        document.getElementById('commDashboard').style.display = 'none';
+        document.getElementById('mainHeaderTitle').innerText = c.name;
+        document.getElementById('mainHeaderSub').innerText = `Reg: ${c.regNo} | ${c.tournName}`;
+        document.getElementById('activeTournTitle').innerText = `${c.tournName} (${c.year})`;
+        document.getElementById('activeTournDates').innerText = `Auction: ${c.auctionDate} | Start: ${c.tournDate}`;
+        showSection('tournament-portal-sec');
+        renderPublicSchedule();
+        renderPointsTable();
+    }
+
+    function closeTournamentPortal() {
+        activeCommitteeId = null;
+        document.getElementById('mainHeaderTitle').innerText = 'Cricket Tournament Portal';
+        document.getElementById('mainHeaderSub').innerText = 'Select Tournament ya Nayi Committee Register Karein';
+        showSection('home-sec', document.querySelectorAll('nav button')[0]);
+    }
+
+    document.getElementById('playerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const roles = Array.from(document.querySelectorAll('input[name="pRole"]:checked')).map(c => c.value);
+        if (!roles.length) { alert("Kam se kam ek Role select karein."); return; }
+        const btn = this.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.innerText = "Uploading...";
+        const pData = {
+            name: document.getElementById('pName').value.trim(), father: document.getElementById('pFather').value.trim(),
+            dob: document.getElementById('pDob').value, address: document.getElementById('pAddress').value.trim(),
+            roles: roles.join(', '), hand: document.getElementById('pHand').value, mobile: document.getElementById('pMobile').value.trim()
+        };
+        const photo = await readImage(document.getElementById('pPhoto').files[0]);
+        const res = await postData({ action: "addPlayer", committeeId: activeCommitteeId, photo, ...pData });
+        btn.disabled = false; btn.innerText = "Submit Player Registration";
+        if (res.status === "ok") {
+            const c = committees.find(x => x.id === activeCommitteeId);
+            const waText = `✅ *Player Registration Confirmed*\n🏆 ${c ? c.tournName : ''}\n🆔 ID: ${res.id}\n👤 ${pData.name} (S/o ${pData.father})\n🏏 ${pData.roles} (${pData.hand})\n📱 ${pData.mobile}`;
+            document.getElementById('playerSuccessMsg').innerHTML = `Aapki Player ID: <b>${res.id}</b> hai.`;
+            document.getElementById('playerWaBtn').href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+            document.getElementById('playerSuccessBox').style.display = 'block';
+            this.reset();
+        }
+    });
+
+    document.getElementById('teamForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = this.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.innerText = "Uploading...";
+        const ownerPhoto = await readImage(document.getElementById('tPhoto').files[0]);
+        const res = await postData({
+            action: "addTeam", committeeId: activeCommitteeId,
+            teamName: document.getElementById('tName').value.trim(), ownerName: document.getElementById('tOwner').value.trim(),
+            ownerPhoto, address: document.getElementById('tAddress').value.trim(),
+            mobile: document.getElementById('tMobile').value.trim(), altMobile: document.getElementById('tAltMobile').value.trim()
+        });
+        btn.disabled = false; btn.innerText = "Submit Team Registration";
+        if (res.status === "ok") { alert("Team Registered! ID: " + res.id); this.reset(); }
+    });
+
+    function renderPublicSchedule() {
+        const cMatches = matches.filter(m => m.committeeId === activeCommitteeId);
+        document.getElementById('publicScheduleList').innerHTML = cMatches.map(m => {
+            const stBadge = m.status === 'Completed' ? 'badge-accepted' : 'badge-pending';
+            const resText = m.status === 'Completed'
+                ? `<div style="margin-top:6px; color:#166534; font-weight:700; font-size:13px;">🏆 ${m.winner === 'Tie' ? 'Match Tied' : 'Winner: ' + m.winner} ${m.resultNote ? '(' + m.resultNote + ')' : ''}</div>`
+                : '';
+            return `<div class="match-card">
+                <div class="match-meta">📅 ${m.date} | ⏰ ${m.time} | 📍 ${m.venue} <span class="badge ${stBadge}" style="float:right;">${m.status}</span></div>
+                <div class="match-vs"><span>${m.teamA}</span> <span style="color:#f59e0b;">VS</span> <span>${m.teamB}</span></div>
+                ${resText}
+            </div>`;
+        }).join('') || '<p style="color:#64748b;">Abhi koi match schedule nahi hua hai.</p>';
+    }
+
+    function renderPointsTable() {
+        const accTeams = teams.filter(t => t.committeeId === activeCommitteeId && t.status === 'Accepted');
+        const cMatches = matches.filter(m => m.committeeId === activeCommitteeId && m.status === 'Completed');
+        const stats = {};
+        accTeams.forEach(t => { stats[t.teamName] = { team: t.teamName, played: 0, won: 0, lost: 0, tied: 0, pts: 0 }; });
+        cMatches.forEach(m => {
+            if (!stats[m.teamA] || !stats[m.teamB]) return;
+            stats[m.teamA].played++; stats[m.teamB].played++;
+            if (m.winner === 'Tie') { stats[m.teamA].tied++; stats[m.teamB].tied++; stats[m.teamA].pts += 1; stats[m.teamB].pts += 1; }
+            else if (m.winner === m.teamA) { stats[m.teamA].won++; stats[m.teamA].pts += 2; stats[m.teamB].lost++; }
+            else if (m.winner === m.teamB) { stats[m.teamB].won++; stats[m.teamB].pts += 2; stats[m.teamA].lost++; }
+        });
+        const sorted = Object.values(stats).sort((a, b) => b.pts - a.pts || b.won - a.won);
+        document.getElementById('pointsTableBody').innerHTML = sorted.map((s, idx) => `
+            <tr><td><b>${idx + 1}</b></td><td class="team-col">${s.team}</td><td>${s.played}</td><td style="color:#16a34a; font-weight:700;">${s.won}</td><td style="color:#dc2626;">${s.lost}</td><td>${s.tied}</td><td><b style="color:#0b3d91; font-size:15px;">${s.pts}</b></td></tr>
+        `).join('') || '<tr><td colspan="7">Abhi koi accepted team nahi hai.</td></tr>';
+    }
+
+    document.getElementById('commLoginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const c = committees.find(x => x.id === activeCommitteeId);
+        if (c && document.getElementById('caId').value === c.adminId && document.getElementById('caPass').value === c.adminPass) {
+            isCommLoggedIn = true;
+            document.getElementById('commLoginBox').style.display = 'none';
+            document.getElementById('commDashboard').style.display = 'block';
+            await loadAllData();
+        } else { alert("Galat Admin ID ya Password!"); }
+    });
+    function logoutCommAdmin() {
+        isCommLoggedIn = false;
+        document.getElementById('commLoginBox').style.display = 'block';
+        document.getElementById('commDashboard').style.display = 'none';
+    }
+
+    async function setPStatus(id, status) { await postData({ action: "updatePlayerStatus", id, status }); loadAllData(); }
+    async function setTStatus(id, status) { await postData({ action: "updateTeamStatus", id, status }); loadAllData(); }
+    async function assignTeam(playerId, teamId) { await postData({ action: "assignTeam", playerId, teamId }); loadAllData(); }
+
+    document.getElementById('addMatchForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const tA = document.getElementById('mTeamA').value, tB = document.getElementById('mTeamB').value;
+        if (tA === tB) { alert("Team A aur Team B alag-alag select karein!"); return; }
+        const res = await postData({
+            action: "addMatch", committeeId: activeCommitteeId,
+            date: document.getElementById('mDate').value, time: document.getElementById('mTime').value,
+            teamA: tA, teamB: tB, venue: document.getElementById('mVenue').value.trim()
+        });
+        if (res.status === "ok") { alert("Match Added: " + res.id); this.reset(); loadAllData(); }
+    });
+
+    function openResultModal(id) {
+        const m = matches.find(x => x.id === id);
+        if (!m) return;
+        document.getElementById('resMatchId').value = m.id;
+        document.getElementById('resMatchTitle').innerText = `${m.teamA} vs ${m.teamB} (${m.date})`;
+        document.getElementById('resStatus').value = m.status;
+        document.getElementById('resNote').value = m.resultNote || '';
+        document.getElementById('resWinner').innerHTML = `
+            <option value="">-- Select Winner --</option>
+            <option value="${m.teamA}" ${m.winner === m.teamA ? 'selected' : ''}>${m.teamA}</option>
+            <option value="${m.teamB}" ${m.winner === m.teamB ? 'selected' : ''}>${m.teamB}</option>
+            <option value="Tie" ${m.winner === 'Tie' ? 'selected' : ''}>Match Tied</option>
+        `;
+        document.getElementById('resultModal').classList.add('show');
+    }
+
+    document.getElementById('resultForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        await postData({
+            action: "updateMatchResult", id: document.getElementById('resMatchId').value,
+            status: document.getElementById('resStatus').value, winner: document.getElementById('resWinner').value,
+            resultNote: document.getElementById('resNote').value.trim()
+        });
+        closeModal('resultModal'); loadAllData();
+    });
+
+    async function deleteMatch(id) {
+        if (!confirm("Kya aap is match ko delete karna chahte hain?")) return;
+        await postData({ action: "deleteMatch", id }); loadAllData();
+    }
+
+    function openEditModal(id) {
+        const p = players.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('editId').value = p.id;
+        document.getElementById('editName').value = p.name;
+        document.getElementById('editFather').value = p.father;
+        document.getElementById('editDob').value = p.dob;
+        document.getElementById('editMobile').value = p.mobile;
+        document.getElementById('editHand').value = p.hand;
+        document.getElementById('editAddress').value = p.address;
+        document.getElementById('editStatus').value = p.status;
+        document.getElementById('editModal').classList.add('show');
+    }
+
+    document.getElementById('editPlayerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        await postData({
+            action: "editPlayer", id: document.getElementById('editId').value,
+            name: document.getElementById('editName').value.trim(), father: document.getElementById('editFather').value.trim(),
+            dob: document.getElementById('editDob').value, mobile: document.getElementById('editMobile').value.trim(),
+            hand: document.getElementById('editHand').value, address: document.getElementById('editAddress').value.trim(),
+            status: document.getElementById('editStatus').value
+        });
+        closeModal('editModal'); loadAllData();
+    });
+
+    function openPhotoModal(src, title) {
+        document.getElementById('photoModalImg').src = src;
+        document.getElementById('photoModalTitle').innerText = title;
+        document.getElementById('photoModal').classList.add('show');
+    }
+    function openSlipModal(id) {
+        const p = players.find(x => x.id === id);
+        if (!p) return;
+        const t = teams.find(x => x.id === p.teamId);
+        document.getElementById('slipContent').innerHTML = `
+            <h3 style="text-align:center; margin:0; color:#0b3d91;">PLAYER SLIP</h3>
+            <img src="${p.photo}" style="width:90px; height:90px; object-fit:cover; display:block; margin:8px auto; border-radius:6px; border:2px solid #0b3d91;">
+            <div class="slip-row"><strong>ID:</strong><span>${p.id}</span></div>
+            <div class="slip-row"><strong>Name:</strong><span>${p.name}</span></div>
+            <div class="slip-row"><strong>Father:</strong><span>${p.father}</span></div>
+            <div class="slip-row"><strong>DOB:</strong><span>${p.dob}</span></div>
+            <div class="slip-row"><strong>Role:</strong><span>${p.roles} (${p.hand})</span></div>
+            <div class="slip-row"><strong>Mobile:</strong><span>${p.mobile}</span></div>
+            <div class="slip-row"><strong>Team:</strong><span>${t ? t.teamName : 'Not Assigned'}</span></div>
+        `;
+        document.getElementById('slipModal').classList.add('show');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function renderCommAdmin() {
+        const cPlayers = players.filter(p => p.committeeId === activeCommitteeId);
+        const cTeams = teams.filter(t => t.committeeId === activeCommitteeId);
+        const accTeams = cTeams.filter(t => t.status === 'Accepted');
+        const cMatches = matches.filter(m => m.committeeId === activeCommitteeId);
+
+        const teamOpts = `<option value="">-- Select Team --</option>` + accTeams.map(t => `<option value="${t.teamName}">${t.teamName}</option>`).join('');
+        document.getElementById('mTeamA').innerHTML = teamOpts;
+        document.getElementById('mTeamB').innerHTML = teamOpts;
+
+        document.getElementById('ca-all-players').innerHTML = cPlayers.map(p => `
+            <div class="t-card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <img src="${p.photo}" class="thumb" onclick="openPhotoModal('${p.photo}', '${p.name}')">
+                <div style="flex:1; font-size:13px;"><b>${p.id} - ${p.name}</b> (${p.status})<br>S/o ${p.father} | ${p.roles} (${p.hand})<br>Mob: ${p.mobile}</div>
+                <div>
+                    <button class="btn-sm btn-accept" onclick="setPStatus('${p.id}', 'Accepted')">Accept</button>
+                    <button class="btn-sm btn-reject" onclick="setPStatus('${p.id}', 'Rejected')">Reject</button>
+                    <button class="btn-sm btn-edit" onclick="openEditModal('${p.id}')">Edit</button>
+                </div>
+            </div>
+        `).join('') || '<p>Koi player nahi hai.</p>';
+
+        document.getElementById('ca-acc-players-list').innerHTML = cPlayers.filter(p => p.status === 'Accepted').map(p => {
+            const opts = `<option value="">-- Select Team --</option>` + accTeams.map(t => `<option value="${t.id}" ${p.teamId === t.id ? 'selected' : ''}>${t.teamName}</option>`).join('');
+            return `<div class="t-card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <img src="${p.photo}" class="thumb" onclick="openPhotoModal('${p.photo}', '${p.name}')">
+                <div style="flex:1; font-size:13px;"><b style="color:#0b3d91; text-decoration:underline; cursor:pointer;" onclick="openSlipModal('${p.id}')">${p.name}</b> (${p.id})<br>${p.roles} (${p.hand})</div>
+                <select onchange="assignTeam('${p.id}', this.value)" style="padding:6px; border-radius:4px;">${opts}</select>
+            </div>`;
+        }).join('') || '<p>Koi accepted player nahi hai.</p>';
+
+        document.getElementById('ca-all-teams').innerHTML = cTeams.map(t => `
+            <div class="t-card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <img src="${t.ownerPhoto}" class="thumb" onclick="openPhotoModal('${t.ownerPhoto}', '${t.ownerName}')">
+                <div style="flex:1; font-size:13px;"><b>${t.teamName}</b> (${t.status})<br>Owner: ${t.ownerName} | Mob: ${t.mobile}</div>
+                <div>
+                    <button class="btn-sm btn-accept" onclick="setTStatus('${t.id}', 'Accepted')">Accept</button>
+                    <button class="btn-sm btn-reject" onclick="setTStatus('${t.id}', 'Rejected')">Reject</button>
+                </div>
+            </div>
+        `).join('') || '<p>Koi team nahi hai.</p>';
+
+        document.getElementById('teamGridContainer').innerHTML = accTeams.map(t => {
+            const tPlayers = cPlayers.filter(p => p.status === 'Accepted' && p.teamId === t.id);
+            return `<div class="team-card">
+                <div class="team-card-header">
+                    <img src="${t.ownerPhoto}" onclick="openPhotoModal('${t.ownerPhoto}', '${t.ownerName}')">
+                    <div><b>${t.teamName}</b><br><small>Owner: ${t.ownerName}</small></div>
+                </div>
+                <div style="padding:10px; font-size:13px;">
+                    <b>Players (${tPlayers.length}):</b>
+                    <ul style="padding-left:18px; margin:6px 0 0;">${tPlayers.map(p => `<li>${p.name} (${p.hand})</li>`).join('') || '<li>No players yet</li>'}</ul>
+                </div>
+            </div>`;
+        }).join('') || '<p>Koi accepted team nahi hai.</p>';
+
+        document.getElementById('adminMatchesList').innerHTML = cMatches.map(m => `
+            <div class="match-card">
+                <div class="match-meta"><b>${m.id}</b> | 📅 ${m.date} ${m.time} | 📍 ${m.venue} | Status: <b>${m.status}</b></div>
+                <div class="match-vs"><span>${m.teamA}</span> <span style="color:#f59e0b;">VS</span> <span>${m.teamB}</span></div>
+                ${m.winner ? `<div style="font-size:12px; color:#166534;">Winner: <b>${m.winner}</b> ${m.resultNote || ''}</div>` : ''}
+                <div style="margin-top:8px;">
+                    <button class="btn-sm btn-edit" onclick="openResultModal('${m.id}')">Update Result</button>
+                    <button class="btn-sm btn-reject" onclick="deleteMatch('${m.id}')">Delete</button>
+                </div>
+            </div>
+        `).join('') || '<p>Abhi koi match add nahi kiya gaya hai.</p>';
+    }
+
+    loadAllData();
+</script>
+</body>
+</html>
