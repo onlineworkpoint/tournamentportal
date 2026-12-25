@@ -711,7 +711,7 @@
     const SUPER_ADMIN_ID = "superadmin";
     const SUPER_ADMIN_PASS = "ranjeet@2027";
     const TEAM_INITIAL_WALLET = 50000;
-    const CACHE_KEY = "mcc_portal_cache_v7";
+    const CACHE_KEY = "mcc_portal_cache_v8";
 
     let committees = [], players = [], teams = [], matches = [], liveScores = {};
     let isSuperLoggedIn = false, isCommLoggedIn = false, activeCommitteeId = null;
@@ -722,6 +722,15 @@
     let currentPubTab = "scorecard";
     let pendingShotRuns = 0;
 
+        function setKeypadDisabled(isDisabled) {
+        document.querySelectorAll('.ch-keypad .sc-btn').forEach(btn => {
+            if (!btn.classList.contains('sc-btn-undo')) {
+                btn.disabled = isDisabled;
+                btn.style.opacity = isDisabled ? '0.45' : '1';
+                btn.style.cursor = isDisabled ? 'not-allowed' : 'pointer';
+            }
+        });
+    }
     function showLsError(msg) {
         const box = document.getElementById('lsErrorBox');
         if (box) { box.innerText = "⚠️ " + msg; box.classList.add('show'); }
@@ -1290,13 +1299,6 @@
         const ls = liveScores[activeScoreMatchId]; if (!ls) return;
         const inn = ls.innings[ls.currentInning];
         ensureInnFields(inn);
-        if (ls.status === "Completed") { showLsError("Match finish ho chuka hai! Koi ball add nahi kar sakte."); return; }
-        if (inn.balls >= ls.totalOvers * 6) {
-            showLsError(`${ls.totalOvers} Overs pure ho chuke hain! Ab '${ls.currentInning === 0 ? "End 1st Innings" : "Finish Match"}' button dabayein.`);
-            return;
-        }
-        if (inn.wickets >= 10) { showLsError("All Out (10 Wickets)! Innings khatam karein."); return; }
-        clearLsError();
         const crr = inn.balls > 0 ? (inn.runs / (inn.balls / 6)).toFixed(2) : "0.00";
         document.getElementById('lsInningLabel').innerText = `${inn.batTeam} • ${ls.currentInning === 0 ? '1st Innings' : '2nd Innings'} (Toss: ${ls.tossWinner} - ${ls.tossChoice})`;
         document.getElementById('lsScoreDisplay').innerText = `${inn.runs}/${inn.wickets}`;
@@ -1330,6 +1332,28 @@
         document.getElementById('lsCurBowlerName').innerText = ls.bowler;
         document.getElementById('lsCurBowlerStat').innerText = `${formatOvers(bwObj.b)}-${bwObj.m || 0}-${bwObj.r}-${bwObj.w}`;
         document.getElementById('lsEndInningBtn').style.display = ls.currentInning === 0 ? 'inline-block' : 'none';
+        const maxOvers = Number(ls.totalOvers) || 10;
+        if (ls.status === "Completed") {
+            setKeypadDisabled(true);
+            showLsError("Match finish ho chuka hai! Koi ball add nahi kar sakte.");
+        } else if (inn.balls >= maxOvers * 6) {
+            setKeypadDisabled(true);
+            const box = document.getElementById('lsErrorBox');
+            if (box) {
+                box.innerText = `⚠️ ${maxOvers} Overs pure ho chuke hain! Ab '${ls.currentInning === 0 ? "End 1st Innings →" : "✔ Finish Match"}' button dabayein.`;
+                box.classList.add('show');
+            }
+        } else if (inn.wickets >= 10) {
+            setKeypadDisabled(true);
+            const box = document.getElementById('lsErrorBox');
+            if (box) {
+                box.innerText = "⚠️ All Out (10 Wickets)! Innings khatam karein.";
+                box.classList.add('show');
+            }
+        } else {
+            setKeypadDisabled(false);
+            clearLsError();
+        }
     }
 
     function openPublicScorecard(matchId) {
