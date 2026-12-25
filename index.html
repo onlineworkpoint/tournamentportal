@@ -127,6 +127,9 @@
         .ext-btn-grid button { padding: 14px 6px; font-size: 16px; font-weight: 800; border: none; border-radius: 8px; background: #fef3c7; color: #92400e; cursor: pointer; border: 1px solid #f59e0b; }
 
         
+        
+        .fh-badge { display:inline-block; background:#facc15; color:#000; font-size:12px; font-weight:900; padding:4px 12px; border-radius:16px; margin-top:6px; letter-spacing:1px; animation: pulse 1.2s infinite; }
+
         #shotDirModal { z-index: 1250; }
         .dir-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
         .dir-btn { padding: 11px 8px; border: 1px solid #0f766e; background: #f0fdfa; color: #0f766e; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
@@ -467,6 +470,7 @@
                 </div>
                 <div class="ch-rates" id="lsRatesDisplay"></div>
                 <div id="lsTargetBadge"></div>
+                <div id="lsFreeHitBadge"></div>
                 <div class="balls-strip" id="lsBallsStrip"></div>
             </div>
 
@@ -734,7 +738,7 @@
     const SUPER_ADMIN_ID = "superadmin";
     const SUPER_ADMIN_PASS = "ranjeet@2027";
     const TEAM_INITIAL_WALLET = 50000;
-    const CACHE_KEY = "mcc_portal_cache_v9";
+    const CACHE_KEY = "mcc_portal_cache_v10";
 
     let committees = [], players = [], teams = [], matches = [], liveScores = {};
     let isSuperLoggedIn = false, isCommLoggedIn = false, activeCommitteeId = null;
@@ -1001,7 +1005,7 @@
 
         liveScores[activeScoreMatchId] = {
             tossWinner, tossChoice, totalOvers, currentInning: 0,
-            striker, nonStriker, bowler, target: null, status: "Live",
+            striker, nonStriker, bowler, target: null, status: "Live", isFreeHit: false,
             innings: [inn1]
         };
         m.status = "Live";
@@ -1082,8 +1086,9 @@
             bat.r += runs; if (runs === 4) bat.fours += 1; if (runs === 6) bat.sixes += 1;
             bowl.r += totalAdd; inn.curOverRuns += totalAdd;
             inn.partnership.r += totalAdd;
+            ls.isFreeHit = true;
             isLegal = false; chip = runs > 0 ? `NB+${runs}` : "NB";
-            desc += `No ball! ${runs > 0 ? runs + ' run(s) off bat' : '1 extra run'}`;
+            desc += `No ball! ${runs > 0 ? runs + ' run(s) off bat' : '1 extra run'} (Next ball: FREE HIT)`;
         } else if (type === "B" || type === "LB") {
             totalAdd = runs;
             inn.runs += runs; inn.extras += runs;
@@ -1115,6 +1120,7 @@
         }
 
         let overJustFinished = false;
+        if (isLegal && ls.isFreeHit) { ls.isFreeHit = false; }
         if (isLegal && inn.balls % 6 === 0 && inn.balls > 0) {
             const overNo = inn.balls / 6;
             if (inn.curOverRuns === 0) bowl.m += 1;
@@ -1176,6 +1182,10 @@
         clearLsError();
 
         const wkType = document.getElementById('wkType').value;
+        if (ls.isFreeHit && wkType !== "Run Out" && wkType !== "Retired Hurt") {
+            alert("⚠️ FREE HIT RULE: Free Hit par sirf 'Run Out' ho sakta hai! '" + wkType + "' valid nahi hai.");
+            return;
+        }
         const wkWho = document.getElementById('wkWho').value;
         const fielder = document.getElementById('wkFielder').value.trim();
         const extraRun = wkType === "Run Out" ? Number(document.getElementById('wkRuns').value) || 0 : 0;
@@ -1191,6 +1201,7 @@
         const bowl = getBowlObj(inn, ls.bowler);
 
         let isLegal = (wkType !== "Retired Hurt");
+        if (isLegal && ls.isFreeHit) { ls.isFreeHit = false; }
         if (isLegal) {
             inn.wickets += 1;
             inn.balls += 1;
@@ -1226,6 +1237,7 @@
         else ls.nonStriker = nextBat;
 
         let overJustFinished = false;
+        if (isLegal && ls.isFreeHit) { ls.isFreeHit = false; }
         if (isLegal && inn.balls % 6 === 0 && inn.balls > 0) {
             if (inn.curOverRuns === 0) bowl.m += 1;
             inn.oversLog.push({ over: inn.balls / 6, bowler: ls.bowler, runs: inn.curOverRuns, balls: [...inn.curOverBalls] });
@@ -1352,7 +1364,7 @@
         const ls = liveScores[activeScoreMatchId];
         const m = matches.find(x => x.id === activeScoreMatchId);
         if (!ls || !m) return;
-        let winner = "Tie", note = "Match Tied";
+        let winner = "Tie", note = "Match Tied (Super Over Recommended)";
         if (ls.innings.length >= 2) {
             const i1 = ls.innings[0], i2 = ls.innings[1];
             if (i1.runs > i2.runs) { winner = i1.batTeam; note = `Won by ${i1.runs - i2.runs} runs`; }
@@ -1385,6 +1397,7 @@
         }
         document.getElementById('lsRatesDisplay').innerHTML = ratesHtml;
         document.getElementById('lsTargetBadge').innerHTML = targetHtml;
+        document.getElementById('lsFreeHitBadge').innerHTML = ls.isFreeHit ? '<div class="fh-badge">⚡ FREE HIT (Only Run Out) ⚡</div>' : '';
         document.getElementById('lsPartnershipText').innerText = `Current Partnership: ${inn.partnership.r} runs (${inn.partnership.b} balls)`;
 
         document.getElementById('lsBallsStrip').innerHTML = inn.recentBalls.slice(-8).map(b => {
