@@ -65,7 +65,7 @@
         .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 10px; }
         .modal.show { display: flex; }
         /* Higher z-index for popups opened on top of live scorer modal */
-        #extraModal, #wicketModal, #newBowlerModal { z-index: 1200; }
+        #extraModal, #wicketModal, #newBowlerModal, #secondInningsModal { z-index: 1200; }
         .modal-content { background: white; padding: 16px; border-radius: 10px; width: 100%; max-width: 720px; max-height: 94vh; overflow-y: auto; position: relative; }
         .modal-close { position: absolute; top: 10px; right: 10px; background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; z-index: 5; }
         .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
@@ -593,6 +593,29 @@
     </div>
 </div>
 
+
+<!-- SECOND INNINGS SETUP MODAL (Select from Team Dropdowns) -->
+<div id="secondInningsModal" class="modal">
+    <div class="modal-content" style="max-width:440px;">
+        <button class="modal-close" onclick="closeModal('secondInningsModal')">Close</button>
+        <h3 style="margin-top:0; color:#0f766e;" id="siModalTitle">2nd Innings Shuru Karein</h3>
+        <p style="font-size:12px; color:#475569; margin:0 0 10px;" id="siTargetInfo"></p>
+        <div class="form-group">
+            <label>Striker Batsman (Batting Team) <span>*</span></label>
+            <select id="siStrikerSelect"></select>
+        </div>
+        <div class="form-group">
+            <label>Non-Striker Batsman (Batting Team) <span>*</span></label>
+            <select id="siNonStrikerSelect"></select>
+        </div>
+        <div class="form-group">
+            <label>Opening Bowler (Bowling Team) <span>*</span></label>
+            <select id="siBowlerSelect"></select>
+        </div>
+        <button class="btn-submit" style="background:#0f766e;" onclick="confirmStartSecondInning()">▶ Start 2nd Innings</button>
+    </div>
+</div>
+
 <!-- PUBLIC CRICHEROES-STYLE SCORECARD MODAL -->
 <div id="publicScorecardModal" class="modal">
     <div class="modal-content" style="max-width:740px;">
@@ -711,7 +734,7 @@
     const SUPER_ADMIN_ID = "superadmin";
     const SUPER_ADMIN_PASS = "ranjeet@2027";
     const TEAM_INITIAL_WALLET = 50000;
-    const CACHE_KEY = "mcc_portal_cache_v8";
+    const CACHE_KEY = "mcc_portal_cache_v9";
 
     let committees = [], players = [], teams = [], matches = [], liveScores = {};
     let isSuperLoggedIn = false, isCommLoggedIn = false, activeCommitteeId = null;
@@ -1258,24 +1281,71 @@
         saveLiveScoreState("Live"); renderLiveScorerUI();
     }
 
+    function getTeamPlayerNames(tName) {
+        const t = teams.find(x => x.committeeId === activeCommitteeId && x.teamName === tName);
+        if (!t) return [];
+        return players.filter(p => p.committeeId === activeCommitteeId && p.teamId === t.id && p.status === 'Accepted').map(p => p.name);
+    }
+
     function endCurrentInning() {
         const ls = liveScores[activeScoreMatchId]; if (!ls) return;
         if (ls.currentInning === 0) {
-            if (!confirm("1st Innings khatam karke 2nd Innings shuru karein?")) return;
             const inn1 = ls.innings[0];
-            ls.target = inn1.runs + 1;
-            const inn2 = createEmptyInning(inn1.bowlTeam, inn1.batTeam);
-            const s = prompt(`2nd Innings (${inn2.batTeam}) Striker:`, "Batsman 1") || "Batsman 1";
-            const ns = prompt("Non-Striker:", "Batsman 2") || "Batsman 2";
-            const bw = prompt(`Opening Bowler (${inn2.bowlTeam}):`, "Bowler 1") || "Bowler 1";
-            getBatObj(inn2, s); getBatObj(inn2, ns); getBowlObj(inn2, bw);
-            ls.striker = s; ls.nonStriker = ns; ls.bowler = bw;
-            ls.innings.push(inn2); ls.currentInning = 1;
-            populateTeamPlayerDatalists(inn2.batTeam, inn2.bowlTeam);
-            saveLiveScoreState("Live"); renderLiveScorerUI();
+            const batTeam = inn1.bowlTeam;
+            const bowlTeam = inn1.batTeam;
+            const target = inn1.runs + 1;
+            document.getElementById('siModalTitle').innerText = `2nd Innings: ${batTeam} Batting`;
+            document.getElementById('siTargetInfo').innerText = `Target: ${target} runs in ${ls.totalOvers} overs (${bowlTeam} bowling)`;
+
+            const batNames = getTeamPlayerNames(batTeam);
+            const bowlNames = getTeamPlayerNames(bowlTeam);
+
+            const batOpts = batNames.length
+                ? `<option value="">-- Batsman Chunein --</option>` + batNames.map(n => `<option value="${n}">${n}</option>`).join('')
+                : `<option value="">No players found in ${batTeam}</option>`;
+            const bowlOpts = bowlNames.length
+                ? `<option value="">-- Bowler Chunein --</option>` + bowlNames.map(n => `<option value="${n}">${n}</option>`).join('')
+                : `<option value="">No players found in ${bowlTeam}</option>`;
+
+            document.getElementById('siStrikerSelect').innerHTML = batOpts;
+            document.getElementById('siNonStrikerSelect').innerHTML = batOpts;
+            document.getElementById('siBowlerSelect').innerHTML = bowlOpts;
+            if (batNames.length >= 2) {
+                document.getElementById('siStrikerSelect').value = batNames[0];
+                document.getElementById('siNonStrikerSelect').value = batNames[1];
+            }
+            if (bowlNames.length >= 1) {
+                document.getElementById('siBowlerSelect').value = bowlNames[0];
+            }
+            document.getElementById('secondInningsModal').classList.add('show');
         } else {
             finishLiveMatchManual();
         }
+    }
+
+    function confirmStartSecondInning() {
+        const ls = liveScores[activeScoreMatchId]; if (!ls) return;
+        const s = document.getElementById('siStrikerSelect').value;
+        const ns = document.getElementById('siNonStrikerSelect').value;
+        const bw = document.getElementById('siBowlerSelect').value;
+        if (!s || !ns || !bw) {
+            alert("⚠️ ERROR: Striker, Non-Striker aur Bowler teeno team list se select karein!");
+            return;
+        }
+        if (s.toLowerCase() === ns.toLowerCase()) {
+            alert("⚠️ ERROR: Striker aur Non-Striker ek hi player nahi ho sakte!");
+            return;
+        }
+        const inn1 = ls.innings[0];
+        ls.target = inn1.runs + 1;
+        const inn2 = createEmptyInning(inn1.bowlTeam, inn1.batTeam);
+        getBatObj(inn2, s); getBatObj(inn2, ns); getBowlObj(inn2, bw);
+        ls.striker = s; ls.nonStriker = ns; ls.bowler = bw;
+        ls.innings.push(inn2); ls.currentInning = 1;
+        populateTeamPlayerDatalists(inn2.batTeam, inn2.bowlTeam);
+        closeModal('secondInningsModal');
+        saveLiveScoreState("Live");
+        renderLiveScorerUI();
     }
 
     function finishLiveMatchManual() {
