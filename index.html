@@ -9,7 +9,6 @@
             --primary: #0b3d91; --dark: #0f172a; --accent: #f59e0b;
             --success: #16a34a; --danger: #dc2626; --bg: #f1f5f9;
             --card: #ffffff; --text: #1e293b; --wa: #25D366;
-            --ch-red: #b91c1c; --ch-teal: #0f766e;
         }
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
@@ -65,6 +64,8 @@
         .active-banner { background: #dbeafe; border: 1px solid #93c5fd; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
         .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 10px; }
         .modal.show { display: flex; }
+        /* Higher z-index for popups opened on top of live scorer modal */
+        #extraModal, #wicketModal, #newBowlerModal { z-index: 1200; }
         .modal-content { background: white; padding: 16px; border-radius: 10px; width: 100%; max-width: 720px; max-height: 94vh; overflow-y: auto; position: relative; }
         .modal-close { position: absolute; top: 10px; right: 10px; background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; z-index: 5; }
         .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
@@ -122,8 +123,8 @@
         .comm-row { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; font-size: 13px; display: flex; gap: 10px; align-items: center; }
         .comm-ov { font-weight: 800; color: #0b3d91; min-width: 36px; font-size: 12px; }
         .comm-badge { min-width: 34px; text-align: center; padding: 3px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #e2e8f0; color: #0f172a; }
-        .ext-btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-        .ext-btn-grid button { padding: 12px 6px; font-size: 15px; font-weight: 800; border: none; border-radius: 8px; background: #fef3c7; color: #92400e; cursor: pointer; border: 1px solid #f59e0b; }
+        .ext-btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+        .ext-btn-grid button { padding: 14px 6px; font-size: 16px; font-weight: 800; border: none; border-radius: 8px; background: #fef3c7; color: #92400e; cursor: pointer; border: 1px solid #f59e0b; }
 
         /* COLORFUL FULL-PAGE PRINTABLE SLIP */
         .print-slip { border: 3px solid #0b3d91; border-radius: 12px; background: #fff; margin-top: 22px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
@@ -504,9 +505,9 @@
     </div>
 </div>
 
-<!-- EXTRAS POPUP (WD+1, NB+4, 2B, 4LB etc.) -->
+<!-- EXTRAS POPUP (WD+0, WD+1, WD+2, NB+4 etc.) -->
 <div id="extraModal" class="modal">
-    <div class="modal-content" style="max-width:400px;">
+    <div class="modal-content" style="max-width:420px;">
         <button class="modal-close" onclick="closeModal('extraModal')">Close</button>
         <h3 style="margin-top:0; color:#b45309;" id="extraModalTitle">Extra Runs</h3>
         <p style="font-size:12px; color:#475569; margin:0 0 8px;" id="extraModalSub"></p>
@@ -679,7 +680,7 @@
     const SUPER_ADMIN_ID = "superadmin";
     const SUPER_ADMIN_PASS = "ranjeet@2027";
     const TEAM_INITIAL_WALLET = 50000;
-    const CACHE_KEY = "mcc_portal_cache_v5";
+    const CACHE_KEY = "mcc_portal_cache_v6";
 
     let committees = [], players = [], teams = [], matches = [], liveScores = {};
     let isSuperLoggedIn = false, isCommLoggedIn = false, activeCommitteeId = null;
@@ -1007,7 +1008,6 @@
         inn.commentary.unshift({ ov: ovLabel, chip, text: desc });
         if (inn.commentary.length > 60) inn.commentary.pop();
 
-        // Strike rotation for odd runs
         if (runs % 2 === 1) {
             [ls.striker, ls.nonStriker] = [ls.nonStriker, ls.striker];
         }
@@ -1022,7 +1022,6 @@
             overJustFinished = true;
         }
 
-        // Auto-win check for 2nd innings
         if (ls.currentInning === 1 && ls.target && inn.runs >= ls.target) {
             saveLiveScoreState("Live");
             renderLiveScorerUI();
