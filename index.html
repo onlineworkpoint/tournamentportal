@@ -18,7 +18,7 @@
         nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: var(--dark); padding: 8px; position: sticky; top: 0; z-index: 100; }
         nav button { background: #1e293b; color: white; border: 1px solid #334155; padding: 9px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
         nav button.active { background: var(--accent); color: #000; border-color: var(--accent); }
-        .container { max-width: 950px; margin: 14px auto; padding: 0 10px; }
+        .container { max-width: 1000px; margin: 14px auto; padding: 0 10px; }
         .section { display: none; background: var(--card); padding: 18px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
         .section.active { display: block; }
         h2 { margin: 0 0 12px; font-size: 18px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
@@ -38,8 +38,9 @@
         .btn-edit { background: #f59e0b; color: #000; }
         .btn-dark { background: var(--dark); }
         .btn-wa { background: var(--wa); color: #064e3b; border: none; padding: 9px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-        .btn-wa:hover { background: #1ebe5d; color: #fff; }
-        .btn-excel { background: #15803d; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
+        .btn-excel { background: #15803d; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; margin-right: 6px; }
+        .btn-projector { background: #7c3aed; color: white; border: none; padding: 9px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+        .btn-projector:hover { background: #6d28d9; }
         .success-box { display: none; background: #dcfce7; border: 2px solid #22c55e; border-radius: 10px; padding: 14px; margin-top: 14px; text-align: center; }
         .t-card { border: 1px solid #cbd5e1; border-left: 5px solid var(--primary); border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
         .t-card h3 { margin: 0 0 6px; color: var(--primary); font-size: 16px; }
@@ -72,7 +73,36 @@
         table.points-table th, table.points-table td { border: 1px solid #cbd5e1; padding: 10px 8px; text-align: center; }
         table.points-table th { background: var(--primary); color: white; font-size: 13px; }
         table.points-table td.team-col { text-align: left; font-weight: 700; }
-        table.points-table tr:nth-child(even) { background: #f8fafc; }
+
+        /* FULL-SCREEN PROJECTOR VIEW */
+        #projectorOverlay {
+            display: none; position: fixed; inset: 0; z-index: 2000;
+            background: #0f172a; color: #f8fafc; overflow-y: auto; padding: 20px;
+        }
+        #projectorOverlay.show { display: block; }
+        .proj-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            border-bottom: 2px solid #334155; padding-bottom: 12px; margin-bottom: 18px;
+        }
+        .proj-header h2 { margin: 0; color: #fde047; font-size: 26px; border: none; padding: 0; text-transform: uppercase; }
+        .proj-stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 15px; }
+        .proj-pill { background: #1e293b; border: 1px solid #475569; padding: 6px 14px; border-radius: 20px; font-weight: 700; }
+        .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+        .proj-card {
+            background: #1e293b; border: 2px solid #3b82f6; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+        }
+        .proj-card-head { background: #1d4ed8; padding: 12px; display: flex; align-items: center; gap: 10px; }
+        .proj-card-head img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #fde047; }
+        .proj-counts {
+            display: grid; grid-template-columns: 1fr 1fr; background: #0f172a; text-align: center;
+            border-bottom: 1px solid #334155;
+        }
+        .proj-counts div { padding: 8px; }
+        .proj-counts .num { font-size: 22px; font-weight: 800; display: block; }
+        .proj-counts .lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+        .proj-list { list-style: none; padding: 10px 14px; margin: 0; font-size: 14px; }
+        .proj-list li { padding: 4px 0; border-bottom: 1px dashed #334155; display: flex; justify-content: space-between; }
     </style>
 </head>
 <body>
@@ -139,8 +169,9 @@
                 <small id="activeTournDates" style="color:#334155;"></small>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn-wa" onclick="shareTournamentOnWhatsApp()">📲 Share on WhatsApp</button>
-                <button class="btn-sm btn-dark" onclick="closeTournamentPortal()">← Change Tournament</button>
+                <button class="btn-projector" style="margin:0;" onclick="openProjectorView()">🖥️ Projector View</button>
+                <button class="btn-wa" onclick="shareTournamentOnWhatsApp()">📲 Share</button>
+                <button class="btn-sm btn-dark" onclick="closeTournamentPortal()">← Change</button>
             </div>
         </div>
 
@@ -163,6 +194,19 @@
                     <div class="form-group"><label>Mobile No. <span>*</span></label><input type="tel" id="pMobile" pattern="[0-9]{10}" maxlength="10" required></div>
                     <div class="form-group"><label>Style <span>*</span></label>
                         <select id="pHand" required><option value="">-- Select --</option><option value="Righty">Righty</option><option value="Lefty">Lefty</option></select>
+                    </div>
+                    <div class="form-group"><label>Jersey Size <span>*</span></label>
+                        <select id="pJerseySize" required>
+                            <option value="">-- Select Size --</option>
+                            <option value="S">S (Small - 36)</option>
+                            <option value="M">M (Medium - 38)</option>
+                            <option value="L">L (Large - 40)</option>
+                            <option value="XL">XL (Extra Large - 42)</option>
+                            <option value="XXL">XXL (44)</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Preferred Jersey No. (Optional)</label>
+                        <input type="number" id="pJerseyNo" min="0" max="999" placeholder="e.g. 45">
                     </div>
                 </div>
                 <div class="form-group"><label>Role <span>*</span></label>
@@ -212,7 +256,6 @@
                     <tbody id="pointsTableBody"></tbody>
                 </table>
             </div>
-            <p style="font-size:12px; color:#64748b; margin-top:8px;">* Win = 2 Points, Tie = 1 Point, Loss = 0 Points.</p>
         </div>
 
         <div id="c-admin-tab" class="sub-panel">
@@ -241,7 +284,13 @@
                 </div>
                 <div id="ca-all-teams" class="sub-panel"></div>
                 <div id="ca-reg-teams" class="sub-panel">
-                    <button class="btn-excel" onclick="downloadAcceptedTeamsCSV()">⬇ Download Accepted Teams (Excel/CSV)</button>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+                        <button class="btn-projector" style="margin:0;" onclick="openProjectorView()">🖥️ All Teams Live Projector View</button>
+                        <button class="btn-excel" style="margin:0;" onclick="downloadAcceptedTeamsCSV()">⬇ Download Accepted Teams CSV</button>
+                        <label style="font-size:13px; font-weight:700;">Squad Size / Team:
+                            <input type="number" id="maxSquadSize" value="15" min="1" max="30" style="width:65px; padding:6px; border-radius:5px; border:1px solid #cbd5e1;" onchange="renderCommAdmin()">
+                        </label>
+                    </div>
                     <div id="teamGridContainer" class="team-grid"></div>
                 </div>
                 <div id="ca-matches" class="sub-panel">
@@ -252,16 +301,30 @@
                             <div class="form-group"><label>Time *</label><input type="time" id="mTime" required></div>
                             <div class="form-group"><label>Team A *</label><select id="mTeamA" required></select></div>
                             <div class="form-group"><label>Team B *</label><select id="mTeamB" required></select></div>
-                            <div class="form-group"><label>Venue / Ground *</label><input type="text" id="mVenue" required placeholder="e.g. Peshwa Bajirao Ground"></div>
+                            <div class="form-group"><label>Venue / Ground *</label><input type="text" id="mVenue" required></div>
                         </div>
                         <button type="submit" class="btn-submit">+ Add Match to Schedule</button>
                     </form>
-                    <h4>Scheduled Matches & Result Update</h4>
                     <div id="adminMatchesList"></div>
                 </div>
             </div>
         </div>
     </div>
+</div>
+
+<!-- FULL-SCREEN PROJECTOR / DISPLAY OVERLAY -->
+<div id="projectorOverlay">
+    <div class="proj-header">
+        <div>
+            <h2 id="projTitle">LIVE TEAMS & REMAINING PLAYERS</h2>
+            <div class="proj-stats" id="projSummaryStats" style="margin-top:8px;"></div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn-sm btn-accept" style="padding:10px 14px;" onclick="loadAllData()">🔄 Refresh</button>
+            <button class="btn-sm btn-reject" style="padding:10px 16px;" onclick="closeProjectorView()">✖ Close Projector</button>
+        </div>
+    </div>
+    <div id="projTeamsGrid" class="proj-grid"></div>
 </div>
 
 <!-- MODALS -->
@@ -311,7 +374,7 @@
                 <select id="resStatus"><option value="Upcoming">Upcoming</option><option value="Completed">Completed</option></select>
             </div>
             <div class="form-group"><label>Winner</label><select id="resWinner"></select></div>
-            <div class="form-group"><label>Result Note (Optional)</label><input type="text" id="resNote" placeholder="e.g. Won by 15 runs"></div>
+            <div class="form-group"><label>Result Note (Optional)</label><input type="text" id="resNote"></div>
             <button type="submit" class="btn-submit">Save Result</button>
         </form>
     </div>
@@ -334,11 +397,15 @@
             teams = data.teams || [];
             matches = data.matches || [];
             renderHomeTournaments();
-            if (activeCommitteeId) { renderPublicSchedule(); renderPointsTable(); }
+            if (activeCommitteeId) {
+                renderPublicSchedule();
+                renderPointsTable();
+                if (document.getElementById('projectorOverlay').classList.contains('show')) renderProjectorView();
+            }
             if (isSuperLoggedIn) renderSuperAdmin();
             if (isCommLoggedIn) renderCommAdmin();
         } catch (err) {
-            document.getElementById('approvedTournamentList').innerHTML = '<p style="color:red;">Data load nahi ho paya. Apps Script check karein.</p>';
+            document.getElementById('approvedTournamentList').innerHTML = '<p style="color:red;">Data load nahi ho paya.</p>';
         }
     }
 
@@ -377,15 +444,63 @@
         return new Promise(res => { const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(file); });
     }
 
+    // LIVE PROJECTOR VIEW
+    function openProjectorView() {
+        document.getElementById('projectorOverlay').classList.add('show');
+        renderProjectorView();
+    }
+    function closeProjectorView() {
+        document.getElementById('projectorOverlay').classList.remove('show');
+    }
+    function renderProjectorView() {
+        const comm = committees.find(c => c.id === activeCommitteeId);
+        const maxSquad = parseInt(document.getElementById('maxSquadSize')?.value) || 15;
+        const accTeams = teams.filter(t => t.committeeId === activeCommitteeId && t.status === 'Accepted');
+        const accPlayers = players.filter(p => p.committeeId === activeCommitteeId && p.status === 'Accepted');
+        const unsoldPlayers = accPlayers.filter(p => !p.teamId);
+
+        document.getElementById('projTitle').innerText = `${comm ? comm.tournName : 'TOURNAMENT'} — LIVE TEAMS & SLOTS`;
+        document.getElementById('projSummaryStats').innerHTML = `
+            <span class="proj-pill">Teams: ${accTeams.length}</span>
+            <span class="proj-pill">Total Accepted Players: ${accPlayers.length}</span>
+            <span class="proj-pill" style="color:#fde047;">Remaining Unassigned: ${unsoldPlayers.length}</span>
+            <span class="proj-pill">Squad Limit: ${maxSquad}</span>
+        `;
+
+        document.getElementById('projTeamsGrid').innerHTML = accTeams.map(t => {
+            const tPlayers = accPlayers.filter(p => p.teamId === t.id);
+            const remaining = Math.max(0, maxSquad - tPlayers.length);
+            return `
+                <div class="proj-card">
+                    <div class="proj-card-head">
+                        <img src="${t.ownerPhoto}" alt="${t.ownerName}">
+                        <div>
+                            <div style="font-size:18px; font-weight:800;">${t.teamName}</div>
+                            <div style="font-size:12px; color:#fde047;">Owner: ${t.ownerName}</div>
+                        </div>
+                    </div>
+                    <div class="proj-counts">
+                        <div style="border-right:1px solid #334155;">
+                            <span class="num" style="color:#4ade80;">${tPlayers.length}</span>
+                            <span class="lbl">Players Added</span>
+                        </div>
+                        <div>
+                            <span class="num" style="color:#fbbf24;">${remaining}</span>
+                            <span class="lbl">Remaining Slots</span>
+                        </div>
+                    </div>
+                    <ul class="proj-list">
+                        ${tPlayers.map(p => `<li><span>${p.name}</span><span style="color:#94a3b8; font-size:12px;">${p.jerseySize || '-'}${p.jerseyNo ? ' #' + p.jerseyNo : ''}</span></li>`).join('') || '<li style="color:#64748b; justify-content:center;">No players assigned yet</li>'}
+                    </ul>
+                </div>
+            `;
+        }).join('') || '<p style="font-size:18px; color:#94a3b8;">Abhi koi accepted team nahi hai.</p>';
+    }
+
     function shareTournamentOnWhatsApp() {
         const c = committees.find(x => x.id === activeCommitteeId);
         if (!c) return;
-        const msg =
-            `🏏 *${c.tournName} (${c.year})* 🏏\n` +
-            `Organised by: *${c.name}* (Reg: ${c.regNo})\n\n` +
-            `📅 Auction: ${c.auctionDate} | Start: ${c.tournDate}\n` +
-            `📍 Venue: ${c.address}\n\n` +
-            `Registration, Match Schedule & Points Table:\n👉 ${window.location.href}\n📞 ${c.mobile}`;
+        const msg = `🏏 *${c.tournName} (${c.year})*\nOrganised by: *${c.name}* (Reg: ${c.regNo})\n📅 Auction: ${c.auctionDate} | Start: ${c.tournDate}\n👉 ${window.location.href}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -404,10 +519,10 @@
         const cPlayers = players.filter(p => p.committeeId === activeCommitteeId && p.status === 'Accepted');
         const cTeams = teams.filter(t => t.committeeId === activeCommitteeId);
         if (!cPlayers.length) { alert("Koi Accepted Player nahi hai."); return; }
-        const rows = [["Player ID","Name","Father","DOB","Role","Style","Mobile","Address","Team","Status"]];
+        const rows = [["Player ID","Name","Father","DOB","Role","Style","Jersey Size","Jersey No","Mobile","Address","Team","Status"]];
         cPlayers.forEach(p => {
             const t = cTeams.find(x => x.id === p.teamId);
-            rows.push([p.id, p.name, p.father, p.dob, p.roles, p.hand, p.mobile, p.address, t ? t.teamName : "Not Assigned", p.status]);
+            rows.push([p.id, p.name, p.father, p.dob, p.roles, p.hand, p.jerseySize || "", p.jerseyNo || "", p.mobile, p.address, t ? t.teamName : "Not Assigned", p.status]);
         });
         triggerCSVDownload("Accepted_Players.csv", rows);
     }
@@ -511,17 +626,23 @@
         const btn = this.querySelector('button[type="submit"]');
         btn.disabled = true; btn.innerText = "Uploading...";
         const pData = {
-            name: document.getElementById('pName').value.trim(), father: document.getElementById('pFather').value.trim(),
-            dob: document.getElementById('pDob').value, address: document.getElementById('pAddress').value.trim(),
-            roles: roles.join(', '), hand: document.getElementById('pHand').value, mobile: document.getElementById('pMobile').value.trim()
+            name: document.getElementById('pName').value.trim(),
+            father: document.getElementById('pFather').value.trim(),
+            dob: document.getElementById('pDob').value,
+            address: document.getElementById('pAddress').value.trim(),
+            roles: roles.join(', '),
+            hand: document.getElementById('pHand').value,
+            jerseySize: document.getElementById('pJerseySize').value,
+            jerseyNo: document.getElementById('pJerseyNo').value.trim(),
+            mobile: document.getElementById('pMobile').value.trim()
         };
         const photo = await readImage(document.getElementById('pPhoto').files[0]);
         const res = await postData({ action: "addPlayer", committeeId: activeCommitteeId, photo, ...pData });
         btn.disabled = false; btn.innerText = "Submit Player Registration";
         if (res.status === "ok") {
             const c = committees.find(x => x.id === activeCommitteeId);
-            const waText = `✅ *Player Registration Confirmed*\n🏆 ${c ? c.tournName : ''}\n🆔 ID: ${res.id}\n👤 ${pData.name} (S/o ${pData.father})\n🏏 ${pData.roles} (${pData.hand})\n📱 ${pData.mobile}`;
-            document.getElementById('playerSuccessMsg').innerHTML = `Aapki Player ID: <b>${res.id}</b> hai.`;
+            const waText = `✅ *Player Registration*\n🏆 ${c ? c.tournName : ''}\n🆔 ID: ${res.id}\n👤 ${pData.name}\n👕 Jersey: ${pData.jerseySize}${pData.jerseyNo ? ' (#' + pData.jerseyNo + ')' : ''}\n🏏 ${pData.roles} (${pData.hand})`;
+            document.getElementById('playerSuccessMsg').innerHTML = `Aapki Player ID: <b>${res.id}</b> hai (Jersey: <b>${pData.jerseySize}</b>).`;
             document.getElementById('playerWaBtn').href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
             document.getElementById('playerSuccessBox').style.display = 'block';
             this.reset();
@@ -545,17 +666,13 @@
 
     function renderPublicSchedule() {
         const cMatches = matches.filter(m => m.committeeId === activeCommitteeId);
-        document.getElementById('publicScheduleList').innerHTML = cMatches.map(m => {
-            const stBadge = m.status === 'Completed' ? 'badge-accepted' : 'badge-pending';
-            const resText = m.status === 'Completed'
-                ? `<div style="margin-top:6px; color:#166534; font-weight:700; font-size:13px;">🏆 ${m.winner === 'Tie' ? 'Match Tied' : 'Winner: ' + m.winner} ${m.resultNote ? '(' + m.resultNote + ')' : ''}</div>`
-                : '';
-            return `<div class="match-card">
-                <div class="match-meta">📅 ${m.date} | ⏰ ${m.time} | 📍 ${m.venue} <span class="badge ${stBadge}" style="float:right;">${m.status}</span></div>
+        document.getElementById('publicScheduleList').innerHTML = cMatches.map(m => `
+            <div class="match-card">
+                <div class="match-meta">📅 ${m.date} | ⏰ ${m.time} | 📍 ${m.venue} <span class="badge ${m.status === 'Completed' ? 'badge-accepted' : 'badge-pending'}" style="float:right;">${m.status}</span></div>
                 <div class="match-vs"><span>${m.teamA}</span> <span style="color:#f59e0b;">VS</span> <span>${m.teamB}</span></div>
-                ${resText}
-            </div>`;
-        }).join('') || '<p style="color:#64748b;">Abhi koi match schedule nahi hua hai.</p>';
+                ${m.status === 'Completed' ? `<div style="margin-top:6px; color:#166534; font-weight:700; font-size:13px;">🏆 ${m.winner === 'Tie' ? 'Match Tied' : 'Winner: ' + m.winner} ${m.resultNote || ''}</div>` : ''}
+            </div>
+        `).join('') || '<p style="color:#64748b;">Abhi koi match schedule nahi hua hai.</p>';
     }
 
     function renderPointsTable() {
@@ -572,7 +689,7 @@
         });
         const sorted = Object.values(stats).sort((a, b) => b.pts - a.pts || b.won - a.won);
         document.getElementById('pointsTableBody').innerHTML = sorted.map((s, idx) => `
-            <tr><td><b>${idx + 1}</b></td><td class="team-col">${s.team}</td><td>${s.played}</td><td style="color:#16a34a; font-weight:700;">${s.won}</td><td style="color:#dc2626;">${s.lost}</td><td>${s.tied}</td><td><b style="color:#0b3d91; font-size:15px;">${s.pts}</b></td></tr>
+            <tr><td><b>${idx + 1}</b></td><td class="team-col">${s.team}</td><td>${s.played}</td><td style="color:#16a34a; font-weight:700;">${s.won}</td><td style="color:#dc2626;">${s.lost}</td><td>${s.tied}</td><td><b style="color:#0b3d91;">${s.pts}</b></td></tr>
         `).join('') || '<tr><td colspan="7">Abhi koi accepted team nahi hai.</td></tr>';
     }
 
@@ -599,7 +716,7 @@
     document.getElementById('addMatchForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const tA = document.getElementById('mTeamA').value, tB = document.getElementById('mTeamB').value;
-        if (tA === tB) { alert("Team A aur Team B alag-alag select karein!"); return; }
+        if (tA === tB) { alert("Alag-alag teams select karein!"); return; }
         const res = await postData({
             action: "addMatch", committeeId: activeCommitteeId,
             date: document.getElementById('mDate').value, time: document.getElementById('mTime').value,
@@ -612,18 +729,12 @@
         const m = matches.find(x => x.id === id);
         if (!m) return;
         document.getElementById('resMatchId').value = m.id;
-        document.getElementById('resMatchTitle').innerText = `${m.teamA} vs ${m.teamB} (${m.date})`;
+        document.getElementById('resMatchTitle').innerText = `${m.teamA} vs ${m.teamB}`;
         document.getElementById('resStatus').value = m.status;
         document.getElementById('resNote').value = m.resultNote || '';
-        document.getElementById('resWinner').innerHTML = `
-            <option value="">-- Select Winner --</option>
-            <option value="${m.teamA}" ${m.winner === m.teamA ? 'selected' : ''}>${m.teamA}</option>
-            <option value="${m.teamB}" ${m.winner === m.teamB ? 'selected' : ''}>${m.teamB}</option>
-            <option value="Tie" ${m.winner === 'Tie' ? 'selected' : ''}>Match Tied</option>
-        `;
+        document.getElementById('resWinner').innerHTML = `<option value="">-- Select --</option><option value="${m.teamA}">${m.teamA}</option><option value="${m.teamB}">${m.teamB}</option><option value="Tie">Match Tied</option>`;
         document.getElementById('resultModal').classList.add('show');
     }
-
     document.getElementById('resultForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         await postData({
@@ -633,11 +744,7 @@
         });
         closeModal('resultModal'); loadAllData();
     });
-
-    async function deleteMatch(id) {
-        if (!confirm("Kya aap is match ko delete karna chahte hain?")) return;
-        await postData({ action: "deleteMatch", id }); loadAllData();
-    }
+    async function deleteMatch(id) { if (confirm("Delete match?")) { await postData({ action: "deleteMatch", id }); loadAllData(); } }
 
     function openEditModal(id) {
         const p = players.find(x => x.id === id);
@@ -652,7 +759,6 @@
         document.getElementById('editStatus').value = p.status;
         document.getElementById('editModal').classList.add('show');
     }
-
     document.getElementById('editPlayerForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         await postData({
@@ -682,6 +788,7 @@
             <div class="slip-row"><strong>Father:</strong><span>${p.father}</span></div>
             <div class="slip-row"><strong>DOB:</strong><span>${p.dob}</span></div>
             <div class="slip-row"><strong>Role:</strong><span>${p.roles} (${p.hand})</span></div>
+            <div class="slip-row"><strong>Jersey:</strong><span>${p.jerseySize || '-'} ${p.jerseyNo ? '(#' + p.jerseyNo + ')' : ''}</span></div>
             <div class="slip-row"><strong>Mobile:</strong><span>${p.mobile}</span></div>
             <div class="slip-row"><strong>Team:</strong><span>${t ? t.teamName : 'Not Assigned'}</span></div>
         `;
@@ -694,6 +801,7 @@
         const cTeams = teams.filter(t => t.committeeId === activeCommitteeId);
         const accTeams = cTeams.filter(t => t.status === 'Accepted');
         const cMatches = matches.filter(m => m.committeeId === activeCommitteeId);
+        const maxSquad = parseInt(document.getElementById('maxSquadSize')?.value) || 15;
 
         const teamOpts = `<option value="">-- Select Team --</option>` + accTeams.map(t => `<option value="${t.teamName}">${t.teamName}</option>`).join('');
         document.getElementById('mTeamA').innerHTML = teamOpts;
@@ -702,7 +810,11 @@
         document.getElementById('ca-all-players').innerHTML = cPlayers.map(p => `
             <div class="t-card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <img src="${p.photo}" class="thumb" onclick="openPhotoModal('${p.photo}', '${p.name}')">
-                <div style="flex:1; font-size:13px;"><b>${p.id} - ${p.name}</b> (${p.status})<br>S/o ${p.father} | ${p.roles} (${p.hand})<br>Mob: ${p.mobile}</div>
+                <div style="flex:1; font-size:13px;">
+                    <b>${p.id} - ${p.name}</b> (${p.status})<br>
+                    S/o ${p.father} | ${p.roles} (${p.hand}) | Jersey: <b>${p.jerseySize || '-'}</b>${p.jerseyNo ? ' #' + p.jerseyNo : ''}<br>
+                    Mob: ${p.mobile}
+                </div>
                 <div>
                     <button class="btn-sm btn-accept" onclick="setPStatus('${p.id}', 'Accepted')">Accept</button>
                     <button class="btn-sm btn-reject" onclick="setPStatus('${p.id}', 'Rejected')">Reject</button>
@@ -715,7 +827,10 @@
             const opts = `<option value="">-- Select Team --</option>` + accTeams.map(t => `<option value="${t.id}" ${p.teamId === t.id ? 'selected' : ''}>${t.teamName}</option>`).join('');
             return `<div class="t-card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <img src="${p.photo}" class="thumb" onclick="openPhotoModal('${p.photo}', '${p.name}')">
-                <div style="flex:1; font-size:13px;"><b style="color:#0b3d91; text-decoration:underline; cursor:pointer;" onclick="openSlipModal('${p.id}')">${p.name}</b> (${p.id})<br>${p.roles} (${p.hand})</div>
+                <div style="flex:1; font-size:13px;">
+                    <b style="color:#0b3d91; text-decoration:underline; cursor:pointer;" onclick="openSlipModal('${p.id}')">${p.name}</b> (${p.id})<br>
+                    ${p.roles} (${p.hand}) | Jersey: <b>${p.jerseySize || '-'}</b>${p.jerseyNo ? ' #' + p.jerseyNo : ''}
+                </div>
                 <select onchange="assignTeam('${p.id}', this.value)" style="padding:6px; border-radius:4px;">${opts}</select>
             </div>`;
         }).join('') || '<p>Koi accepted player nahi hai.</p>';
@@ -733,29 +848,30 @@
 
         document.getElementById('teamGridContainer').innerHTML = accTeams.map(t => {
             const tPlayers = cPlayers.filter(p => p.status === 'Accepted' && p.teamId === t.id);
+            const rem = Math.max(0, maxSquad - tPlayers.length);
             return `<div class="team-card">
                 <div class="team-card-header">
                     <img src="${t.ownerPhoto}" onclick="openPhotoModal('${t.ownerPhoto}', '${t.ownerName}')">
                     <div><b>${t.teamName}</b><br><small>Owner: ${t.ownerName}</small></div>
                 </div>
                 <div style="padding:10px; font-size:13px;">
-                    <b>Players (${tPlayers.length}):</b>
-                    <ul style="padding-left:18px; margin:6px 0 0;">${tPlayers.map(p => `<li>${p.name} (${p.hand})</li>`).join('') || '<li>No players yet</li>'}</ul>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-weight:700;">
+                        <span style="color:#16a34a;">Added: ${tPlayers.length}</span>
+                        <span style="color:#d97706;">Remaining: ${rem}</span>
+                    </div>
+                    <ul style="padding-left:18px; margin:0;">${tPlayers.map(p => `<li>${p.name} (${p.jerseySize || '-'})</li>`).join('') || '<li>No players yet</li>'}</ul>
                 </div>
             </div>`;
         }).join('') || '<p>Koi accepted team nahi hai.</p>';
 
         document.getElementById('adminMatchesList').innerHTML = cMatches.map(m => `
             <div class="match-card">
-                <div class="match-meta"><b>${m.id}</b> | 📅 ${m.date} ${m.time} | 📍 ${m.venue} | Status: <b>${m.status}</b></div>
+                <div class="match-meta"><b>${m.id}</b> | 📅 ${m.date} ${m.time} | 📍 ${m.venue} | <b>${m.status}</b></div>
                 <div class="match-vs"><span>${m.teamA}</span> <span style="color:#f59e0b;">VS</span> <span>${m.teamB}</span></div>
-                ${m.winner ? `<div style="font-size:12px; color:#166534;">Winner: <b>${m.winner}</b> ${m.resultNote || ''}</div>` : ''}
-                <div style="margin-top:8px;">
-                    <button class="btn-sm btn-edit" onclick="openResultModal('${m.id}')">Update Result</button>
-                    <button class="btn-sm btn-reject" onclick="deleteMatch('${m.id}')">Delete</button>
-                </div>
+                <button class="btn-sm btn-edit" onclick="openResultModal('${m.id}')">Update Result</button>
+                <button class="btn-sm btn-reject" onclick="deleteMatch('${m.id}')">Delete</button>
             </div>
-        `).join('') || '<p>Abhi koi match add nahi kiya gaya hai.</p>';
+        `).join('') || '<p>Abhi koi match nahi hai.</p>';
     }
 
     loadAllData();
