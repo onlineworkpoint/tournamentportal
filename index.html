@@ -126,6 +126,14 @@
         .ext-btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
         .ext-btn-grid button { padding: 14px 6px; font-size: 16px; font-weight: 800; border: none; border-radius: 8px; background: #fef3c7; color: #92400e; cursor: pointer; border: 1px solid #f59e0b; }
 
+        
+        #shotDirModal { z-index: 1250; }
+        .dir-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+        .dir-btn { padding: 11px 8px; border: 1px solid #0f766e; background: #f0fdfa; color: #0f766e; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+        .dir-btn:hover { background: #0f766e; color: white; }
+        .ls-error-box { display: none; background: #fef2f2; border: 2px solid #dc2626; color: #991b1b; padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 10px; text-align: left; }
+        .ls-error-box.show { display: block; }
+
         /* COLORFUL FULL-PAGE PRINTABLE SLIP */
         .print-slip { border: 3px solid #0b3d91; border-radius: 12px; background: #fff; margin-top: 22px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
         .print-slip-head { background: linear-gradient(135deg, #0b3d91 0%, #1d4ed8 100%); color: #fff; text-align: center; padding: 16px 14px; border-bottom: 4px solid #f59e0b; }
@@ -480,13 +488,14 @@
 
             <div style="font-size:12px; color:#475569; margin-bottom:6px; text-align:center;" id="lsPartnershipText"></div>
 
+            <div id="lsErrorBox" class="ls-error-box"></div>
             <div class="ch-keypad">
                 <button class="sc-btn" onclick="scoreBall(0, 'normal')">0</button>
-                <button class="sc-btn" onclick="scoreBall(1, 'normal')">1</button>
-                <button class="sc-btn" onclick="scoreBall(2, 'normal')">2</button>
-                <button class="sc-btn" onclick="scoreBall(3, 'normal')">3</button>
-                <button class="sc-btn sc-btn-4" onclick="scoreBall(4, 'normal')">4</button>
-                <button class="sc-btn sc-btn-6" onclick="scoreBall(6, 'normal')">6</button>
+                <button class="sc-btn" onclick="openShotDirModal(1)">1</button>
+                <button class="sc-btn" onclick="openShotDirModal(2)">2</button>
+                <button class="sc-btn" onclick="openShotDirModal(3)">3</button>
+                <button class="sc-btn sc-btn-4" onclick="openShotDirModal(4)">4</button>
+                <button class="sc-btn sc-btn-6" onclick="openShotDirModal(6)">6</button>
                 <button class="sc-btn sc-btn-ext" onclick="openExtraModal('WD')">WD</button>
                 <button class="sc-btn sc-btn-ext" onclick="openExtraModal('NB')">NB</button>
                 <button class="sc-btn sc-btn-ext" onclick="openExtraModal('B')">Bye</button>
@@ -512,6 +521,28 @@
         <h3 style="margin-top:0; color:#b45309;" id="extraModalTitle">Extra Runs</h3>
         <p style="font-size:12px; color:#475569; margin:0 0 8px;" id="extraModalSub"></p>
         <div class="ext-btn-grid" id="extraBtnsGrid"></div>
+    </div>
+</div>
+
+
+<!-- SHOT DIRECTION / WAGON WHEEL POPUP -->
+<div id="shotDirModal" class="modal">
+    <div class="modal-content" style="max-width:420px;">
+        <button class="modal-close" onclick="closeModal('shotDirModal')">Close</button>
+        <h3 style="margin-top:0; color:#0f766e;" id="shotDirTitle">Kis Side Run Aaya? (Shot Direction)</h3>
+        <div class="dir-grid">
+            <button class="dir-btn" onclick="confirmShotDir('Straight / Bowler Head')">⬆️ Straight</button>
+            <button class="dir-btn" onclick="confirmShotDir('Long-On')">↗️ Long-On</button>
+            <button class="dir-btn" onclick="confirmShotDir('Mid-On')">➡️ Mid-On</button>
+            <button class="dir-btn" onclick="confirmShotDir('Mid-Wicket')">➡️ Mid-Wicket</button>
+            <button class="dir-btn" onclick="confirmShotDir('Square Leg')">↘️ Square Leg</button>
+            <button class="dir-btn" onclick="confirmShotDir('Fine Leg')">⬇️ Fine Leg</button>
+            <button class="dir-btn" onclick="confirmShotDir('Third Man')">⬇️ Third Man</button>
+            <button class="dir-btn" onclick="confirmShotDir('Point / Gully')">↙️ Point</button>
+            <button class="dir-btn" onclick="confirmShotDir('Cover / Extra Cover')">⬅️ Cover</button>
+            <button class="dir-btn" onclick="confirmShotDir('Long-Off / Mid-Off')">↖️ Mid-Off</button>
+        </div>
+        <button class="btn-sm btn-dark" style="width:100%; margin-top:10px; padding:10px;" onclick="confirmShotDir('')">Skip Direction & Add Run</button>
     </div>
 </div>
 
@@ -680,7 +711,7 @@
     const SUPER_ADMIN_ID = "superadmin";
     const SUPER_ADMIN_PASS = "ranjeet@2027";
     const TEAM_INITIAL_WALLET = 50000;
-    const CACHE_KEY = "mcc_portal_cache_v6";
+    const CACHE_KEY = "mcc_portal_cache_v7";
 
     let committees = [], players = [], teams = [], matches = [], liveScores = {};
     let isSuperLoggedIn = false, isCommLoggedIn = false, activeCommitteeId = null;
@@ -689,6 +720,36 @@
     let undoStack = [];
     let currentExtraType = "WD";
     let currentPubTab = "scorecard";
+    let pendingShotRuns = 0;
+
+    function showLsError(msg) {
+        const box = document.getElementById('lsErrorBox');
+        if (box) { box.innerText = "⚠️ " + msg; box.classList.add('show'); }
+        alert("⚠️ ERROR: " + msg);
+    }
+    function clearLsError() {
+        const box = document.getElementById('lsErrorBox');
+        if (box) { box.innerText = ""; box.classList.remove('show'); }
+    }
+    function openShotDirModal(runs) {
+        const ls = liveScores[activeScoreMatchId];
+        if (!ls) return;
+        const inn = ls.innings[ls.currentInning];
+        if (ls.status === "Completed") { showLsError("Yeh match pehle hi finish ho chuka hai!"); return; }
+        if (inn.balls >= ls.totalOvers * 6) {
+            showLsError(`${ls.totalOvers} Overs pure ho chuke hain! Ab '${ls.currentInning === 0 ? "End 1st Innings" : "Finish Match"}' button dabayein.`);
+            return;
+        }
+        if (inn.wickets >= 10) { showLsError("10 Wickets gir chuki hain (All Out)! Innings khatam karein."); return; }
+        clearLsError();
+        pendingShotRuns = runs;
+        document.getElementById('shotDirTitle').innerText = `${runs} Run${runs>1?'s':''} — Kis Side Aaya?`;
+        document.getElementById('shotDirModal').classList.add('show');
+    }
+    function confirmShotDir(direction) {
+        closeModal('shotDirModal');
+        scoreBall(pendingShotRuns, 'normal', direction);
+    }
 
     function fixPhotoUrl(url) {
         if (!url) return "";
@@ -897,6 +958,7 @@
         const striker = document.getElementById('lsInitStriker').value.trim() || "Batsman 1";
         const nonStriker = document.getElementById('lsInitNonStriker').value.trim() || "Batsman 2";
         const bowler = document.getElementById('lsInitBowler').value.trim() || "Bowler 1";
+        if (striker.toLowerCase() === nonStriker.toLowerCase()) { alert("⚠️ ERROR: Striker aur Non-Striker ek hi player nahi ho sakte!"); return; }
 
         let batFirst = tossWinner;
         let bowlFirst = tossWinner === m.teamA ? m.teamB : m.teamA;
@@ -951,7 +1013,7 @@
         scoreBall(extraRuns, currentExtraType);
     }
 
-    function scoreBall(runs, type) {
+    function scoreBall(runs, type, direction = "") {
         const ls = liveScores[activeScoreMatchId];
         if (!ls) return;
         undoStack.push(JSON.stringify(ls));
@@ -959,6 +1021,13 @@
 
         const inn = ls.innings[ls.currentInning];
         ensureInnFields(inn);
+        if (ls.status === "Completed") { showLsError("Match finish ho chuka hai! Koi ball add nahi kar sakte."); return; }
+        if (inn.balls >= ls.totalOvers * 6) {
+            showLsError(`${ls.totalOvers} Overs pure ho chuke hain! Ab '${ls.currentInning === 0 ? "End 1st Innings" : "Finish Match"}' button dabayein.`);
+            return;
+        }
+        if (inn.wickets >= 10) { showLsError("All Out (10 Wickets)! Innings khatam karein."); return; }
+        clearLsError();
         const bat = getBatObj(inn, ls.striker);
         const bowl = getBowlObj(inn, ls.bowler);
 
@@ -996,9 +1065,10 @@
             inn.runs += runs; inn.balls += 1;
             bat.r += runs; bat.b += 1; bowl.r += runs; bowl.b += 1;
             inn.curOverRuns += runs; inn.partnership.r += runs; inn.partnership.b += 1;
-            if (runs === 4) { bat.fours += 1; desc += "FOUR! Boundry!"; }
-            else if (runs === 6) { bat.sixes += 1; desc += "SIX! Massive hit!"; }
-            else { desc += `${runs} run${runs===1?'':'s'}`; }
+            const dirTxt = direction ? ` towards ${direction}` : "";
+            if (runs === 4) { bat.fours += 1; desc += `FOUR! Boundary${dirTxt}!`; }
+            else if (runs === 6) { bat.sixes += 1; desc += `SIX! Massive hit${dirTxt}!`; }
+            else { desc += `${runs} run${runs===1?'':'s'}${dirTxt}`; }
         }
 
         const ovLabel = isLegal ? formatOvers(inn.balls) : preBallOv;
@@ -1065,12 +1135,24 @@
         undoStack.push(JSON.stringify(ls));
         const inn = ls.innings[ls.currentInning];
         ensureInnFields(inn);
+        if (ls.status === "Completed") { showLsError("Match finish ho chuka hai! Koi ball add nahi kar sakte."); return; }
+        if (inn.balls >= ls.totalOvers * 6) {
+            showLsError(`${ls.totalOvers} Overs pure ho chuke hain! Ab '${ls.currentInning === 0 ? "End 1st Innings" : "Finish Match"}' button dabayein.`);
+            return;
+        }
+        if (inn.wickets >= 10) { showLsError("All Out (10 Wickets)! Innings khatam karein."); return; }
+        clearLsError();
 
         const wkType = document.getElementById('wkType').value;
         const wkWho = document.getElementById('wkWho').value;
         const fielder = document.getElementById('wkFielder').value.trim();
         const extraRun = wkType === "Run Out" ? Number(document.getElementById('wkRuns').value) || 0 : 0;
+        if (inn.balls >= ls.totalOvers * 6) { closeModal('wicketModal'); showLsError(`${ls.totalOvers} Overs pure ho chuke hain!`); return; }
         const nextBat = document.getElementById('wkNextBat').value.trim() || ("Batter " + (inn.wickets + 3));
+        if (inn.batsmen[nextBat] && inn.batsmen[nextBat].out !== "not out") {
+            alert(`⚠️ ERROR: ${nextBat} pehle hi out ho chuka hai! Kisi doosre batsman ko chunein.`);
+            return;
+        }
 
         const outName = wkWho === "striker" ? ls.striker : ls.nonStriker;
         const outBat = getBatObj(inn, outName);
@@ -1141,7 +1223,13 @@
     function confirmNewBowler() {
         const ls = liveScores[activeScoreMatchId]; if (!ls) return;
         const nb = document.getElementById('nbNameInput').value.trim();
-        if (!nb) { alert("Bowler ka naam likhein!"); return; }
+        if (!nb) { alert("⚠️ ERROR: Naye bowler ka naam likhna zaroori hai!"); return; }
+        const inn = ls.innings[ls.currentInning];
+        ensureInnFields(inn);
+        if (inn.oversLog.length > 0 && inn.oversLog[inn.oversLog.length - 1].bowler.toLowerCase() === nb.toLowerCase() && inn.balls % 6 === 0) {
+            alert(`⚠️ ERROR: ${nb} ne pichhla over hi daala tha! Cricket rule ke mutabik ek bowler lagatar 2 over nahi daal sakta.`);
+            return;
+        }
         ls.bowler = nb;
         getBowlObj(ls.innings[ls.currentInning], nb);
         closeModal('newBowlerModal');
@@ -1202,6 +1290,13 @@
         const ls = liveScores[activeScoreMatchId]; if (!ls) return;
         const inn = ls.innings[ls.currentInning];
         ensureInnFields(inn);
+        if (ls.status === "Completed") { showLsError("Match finish ho chuka hai! Koi ball add nahi kar sakte."); return; }
+        if (inn.balls >= ls.totalOvers * 6) {
+            showLsError(`${ls.totalOvers} Overs pure ho chuke hain! Ab '${ls.currentInning === 0 ? "End 1st Innings" : "Finish Match"}' button dabayein.`);
+            return;
+        }
+        if (inn.wickets >= 10) { showLsError("All Out (10 Wickets)! Innings khatam karein."); return; }
+        clearLsError();
         const crr = inn.balls > 0 ? (inn.runs / (inn.balls / 6)).toFixed(2) : "0.00";
         document.getElementById('lsInningLabel').innerText = `${inn.batTeam} • ${ls.currentInning === 0 ? '1st Innings' : '2nd Innings'} (Toss: ${ls.tossWinner} - ${ls.tossChoice})`;
         document.getElementById('lsScoreDisplay').innerText = `${inn.runs}/${inn.wickets}`;
